@@ -5143,7 +5143,10 @@ html {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 30vh var(--page-pad) 0;
+  /* Bottom room is load-bearing: the doodle's "SDKs" flick and label hang
+     ~32px BELOW the tabs row, and an svg clips at its own box. The footer
+     row used to supply this room; with it gone the padding does. */
+  padding: 30vh var(--page-pad) clamp(64px, 10vh, 104px);
   text-align: center;
 }
 
