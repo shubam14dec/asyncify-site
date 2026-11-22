@@ -6974,3 +6974,11 @@ html {
   color: var(--text);
   text-wrap: pretty;
 }
+
+/* Parked, not deleted (owner call, 2026-11-22): the nav's GitHub link and
+   every door to the journey page are hidden until he calls for them back.
+   To restore, remove the `data-parked` attributes; `grep -rn data-parked`
+   finds all of them. `!important` because several of these set display. */
+[data-parked] {
+  display: none !important;
+}
