@@ -6982,3 +6982,11 @@ html {
 [data-parked] {
   display: none !important;
 }
+
+/* Same parking, for a thing that stays on screen: the nav's version badge
+   still reads, but is no longer a door to the releases page. To restore,
+   remove `data-parked-link` and `tabindex="-1"` from each badge. */
+[data-parked-link] {
+  pointer-events: none;
+  cursor: default;
+}
