@@ -50,13 +50,14 @@ export interface CamView {
 
 let view: PhoneView | null = null;
 
-/** TRIAL KNOB, to be removed once the owner has chosen between the two
- *  presentations: `?view=close` films with the phone camera, anything else
- *  (or nothing) is mini. Read once — a presentation that changed under a
- *  pinned scrub would be two scenes stitched together. */
+/** The owner compared the two on his own phone and chose CLOSE (2026-11-29):
+ *  a phone films every scene with its phone camera. `?view=mini` survives
+ *  only as a comparison knob for the one scene that was built both ways, and
+ *  goes when that scene's mini path is removed. Read once — a presentation
+ *  that changed under a pinned scrub would be two scenes stitched together. */
 export function phoneView(): PhoneView {
   if (view === null) {
-    view = new URLSearchParams(location.search).get("view") === "close" ? "close" : "mini";
+    view = new URLSearchParams(location.search).get("view") === "mini" ? "mini" : "close";
   }
   return view;
 }
