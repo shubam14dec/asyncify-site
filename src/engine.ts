@@ -724,130 +724,206 @@ const CAM_START = { z: 1, fx: 600, fy: 310 };
      · visible world = fx ± 235/z by fy ± 364/z
      · the central 70% band (frame x 70.5…399.5) = fx ± 164.5/z
      · 12u type renders at 9.96·z CSS px, so z ≥ 0.955 reads at 9.5px.
-   The scene is 1200 wide and a phone frame reads 492u at most, so this cut
-   is mostly pans that follow the flow, with wide shots (z 0.39, the whole
-   1205u machine) where the story needs all of it. Two lane rules: a slotted
-   queue box and the chassis are rails and walls (styles.css says the queue
-   IS the rail), so a frame edge may cross them the way it crosses a wire;
-   a labelled box, a stamp or an engraving is either whole in a resting
-   frame or clearly out of it. Every key was checked against every packet
-   the timeline flies, eased as the timeline eases it, at every 0.05 units
-   (the misses are listed in tasks/todo.md). */
+   At 0.955 the frame is 492u wide and at least 762u tall, which is the
+   whole scene's height: every choice below is horizontal.
+
+   The rules are the spec's revised ones (R1–R10), written after the owner
+   read the first cut of this table on his own phone and could not read it:
+   it held the whole 1205u machine at z 0.39–0.52 for most of the scene.
+   This table reads instead. It opens at the app at reading zoom and travels
+   with the first packet to the providers; it holds at z ≥ 0.955 wherever a
+   beat fits in 492u, and goes to a medium shot (never under 0.76) only where
+   two things that must be seen together do not, and says which two. Rides
+   carry their mover's own clock and ease (`ease`), so the packet sits still
+   in the frame while the drawing moves under it. Frame edges may cut boxes,
+   rails and wires (R6), never a line being read in that beat. Every key was
+   checked against every packet the timeline flies, eased as the timeline
+   eases it, at every 0.05 units; the places a mover leaves the central band
+   are named at the key that causes it. */
 const PHONE_FRAME_W = 470;
 const PHONE_FRAME_H = 728;
 const PHONE_CAM_CX = PHONE_FRAME_W / 2;
 const PHONE_CAM_CY = PHONE_FRAME_H / 2;
-/** The whole machine, app box (x 30) to the providers' right wall (1150):
- *  1205u across at 0.39, x −34…1170. fx is 568 and not the middle 590
- *  because every packet in phase A is born at the app's outlet (146), and
- *  568 − 422 is the band's left edge at 146. */
-const CAM_PHONE_START = { z: 0.39, fx: 568, fy: 310 };
-const CAM_PHONE: CamKey[] = [
-  /* A — ADDED. The impact. Wide holds through the assembly, the one
-     delivery and the convoy's flight (all three cross the whole wire), then
-     pushes in as the train lands so the two disasters are read, not seen:
-     907 ± 246 covers x 661…1153 — the 429 stamp (957…1152) and the provider
-     column whole, the label's landing (726…874), the fourteen halts (830…960)
-     — and 340 ± 381 covers the drop's whole fall to y 618. The teetering
-     packet at x 730…737 sits at frame x 66…72, up to 4.5 units left of the
-     band; any wider and 12u type drops under 9.5px (z 0.955 = 9.51). */
-  { at: 9.6, dur: 1.4, z: 0.955, fx: 907, fy: 340 },
-  /* B — the engine assembling, on CAM's timing, at the absorber's width:
-     460 ± 452 covers x 8…912, the app to the meter and its wires, and the
-     band 144…776 holds the burst from the app's outlet to the queue's head
-     slot (773). The provider boxes (960+) are clearly out. */
-  { at: 18.0, dur: 3.0, z: 0.52, fx: 460, fy: 310 },
-  /* ADDED — rhythmic out. Done as the meter first releases (31.2): 825 ±
-     336 covers x 489…1161, the queue and all three providers whole, and the
-     band 590…1060 holds every departure (773 → 960) and the queue's tail
-     stepping forward (603+). */
-  { at: 30.0, dur: 1.2, z: 0.7, fx: 825, fy: 310 },
-  /* ADDED — send twice, deliver once. After the last delivery (37.5).
-     536 ± 276 covers x 260…812: the api box (266…410) where the duplicate
-     stops, IDEMPOTENCY, the whole dedupe stamp (428…776) and the "meter"
-     label (769…808). 0.85 is the closest zoom that holds all of them whole:
-     the stamp reads at 10.6px, the engraving at 9.2, 12u at 8.5. */
-  { at: 37.8, dur: 1.2, z: 0.85, fx: 536, fy: 300 },
-  /* C1a — the rail drawing itself, on CAM's timing: the whole circuit AND
-     the app, because the recovery packet leaves the app at 45.0. 600 ± 603
-     covers x −3…1203, the rail's bulge at 1198 included. */
-  { at: 42.0, dur: 3.0, z: 0.39, fx: 600, fy: 352 },
-  /* C1b — the bounce, on CAM's timing, at reading scale. 944 ± 245 covers x
-     699…1189: the box knocked on and the outage stamp (986…1124) whole, and
-     the band 773…1115 holds the approach from the queue's head (773). */
-  { at: 46.2, dur: 2.2, z: 0.96, fx: 944, fy: 300 },
-  /* C1c — back out for the wait, on CAM's timing, to the circuit hold:
-     821.5 ± 560 covers x 262…1381 and the band 430…1213 holds every lap
-     (the rail's climb at 546 to its bulge at 1194). 0.42 and not closer:
-     any frame whose left edge falls between 266 and 532 slices either the
-     api box or the dead-letter box, and the band must still reach 1194. */
-  { at: 49.4, dur: 2.2, z: 0.42, fx: 821.5, fy: 352 },
-  /* ADDED — the promise kept, read. 1000 ± 245 covers x 755…1245: "provider
-     back online" (964…1147) and "their outage · retried · delivered"
-     (928…1179) whole, the landing at 960 in the band. */
-  { at: 53.0, dur: 1.0, z: 0.96, fx: 1000, fy: 250 },
-  /* C2 — the ladder, on CAM's timing, back to the circuit hold, which does
-     not move for the laps (CAM's own rule). */
-  { at: 56.0, dur: 2.4, z: 0.42, fx: 821.5, fy: 352 },
-  /* ADDED — the siding, read. 520 ± 245 covers x 275…765 and 720 ± 379
-     covers y 341…1099: the dead-letter box, its label and "awaiting replay"
-     whole, the 16s tick, and nothing sliced — the api box (bottom 332) is
-     above the frame, the 4s label (792) and "meter" (769) right of it. */
-  { at: 67.6, dur: 1.0, z: 0.96, fx: 520, fy: 720 },
-  /* C3 — the permanent error, on CAM's timing, panning right with the
-     packet to the provider. 1056 ± 245 covers x 811…1301: "invalid address"
-     and "permanent · no retry" whole, and the band 885…1227 holds the strike
-     and the descent down the outside of the column (1150…1194). The left
-     edge clears "meter" (808) and the 4s label (809). */
-  { at: 70.0, dur: 2.6, z: 0.96, fx: 1056, fy: 330 },
-  /* ADDED — the ride to the siding, past three dark ticks, in the circuit
-     hold; the packet parks at 518, inside the band (430+). */
-  { at: 74.0, dur: 1.6, z: 0.42, fx: 821.5, fy: 352 },
-  /* D1 — the three lanes, on CAM's timing. 650 ± 245 covers x 405…895 (the
-     lanes, their labels and the meter; the api label ends at 403) and 148 ±
-     379 covers y −231…527, which keeps the dead-letter box (556) and the
-     backoff ticks (529) clearly below the frame. */
-  { at: 80.0, dur: 2.4, z: 0.96, fx: 650, fy: 148 },
-  /* ADDED — back to the app as the flood pours out of it, to pick up the
-     otp where it starts. 200 ± 245 covers x −45…445: the app and api whole,
-     the lane labels (452+) clearly out; the otp's start (146) at frame 183. */
-  { at: 83.4, dur: 1.8, z: 0.96, fx: 200, fy: 148 },
-  /* ADDED — ride with the otp, on its own clock (86.2 → 88.6), to the email
-     provider. 910 ± 245 covers x 665…1155, the provider column whole. The
-     otp stays inside frame x 123…344 the whole way: it overtakes in shot. */
-  { at: 86.2, dur: 2.4, z: 0.96, fx: 910, fy: 260 },
-  /* ADDED — back to the digest's run before it starts (the seven appear on
-     the spine at 94.0). 700 ± 245 covers x 455…945. */
-  { at: 91.6, dur: 1.4, z: 0.96, fx: 700, fy: 166 },
-  /* D2 — the digest, on CAM's timing. 650 ± 245 covers x 405…895: the run
-     (470…773), DIGEST and "7 events · 1 email" whole; y −213…545 keeps the
-     dead-letter box and the backoff labels (550) out. */
-  { at: 93.0, dur: 2.2, z: 0.96, fx: 650, fy: 166 },
-  /* ADDED — the envelope to the provider. 885 ± 267 covers x 618…1152: the
-     email provider whole, "7 events · 1 email" (624) still whole as it
-     leaves; 0.88 is what holds both. */
-  { at: 96.6, dur: 2.0, z: 0.88, fx: 885, fy: 260 },
-  /* D3 — the fan-out's opening, on CAM's timing, wide: the providers leave,
-     the six terminals draw, and the one event crosses from the app (146) to
-     the junction — the start frame again. */
-  { at: 99.6, dur: 2.4, z: 0.39, fx: 568, fy: 310 },
-  /* ADDED — the fan and its receipts. 861 ± 261 covers x 600…1122: the
-     whole EVENT-DRIVEN ARCHITECTURE engraving (602…837) and the terminals'
-     right walls (1120); 0.9 is the closest zoom that holds both, so the
-     engraving reads at 9.7px and the receipts' 12u at 9.0. */
-  { at: 104.6, dur: 1.4, z: 0.9, fx: 861, fy: 300 },
-  /* D4 — the receipts going home, on CAM's timing. 665 ± 470 covers x
-     195…1135 and the band 336…994 holds all six returns, terminal to tick
-     (340…790). */
-  { at: 107.2, dur: 2.4, z: 0.5, fx: 665, fy: 300 },
+/** A phone key may ride a mover: `ease` is that mover's own, so the two
+ *  travel as one (Agents' AgtCamKey is the precedent). Absent, it is the
+ *  house camera curve, power2.inOut — which is all the laptop's keys ever
+ *  use, since none of them carries one. */
+interface EngCamKey extends CamKey {
+  ease?: string;
+}
+/** The opening, at reading zoom on the app, where the first packet is born:
+ *  250 ± 235 covers x 15…485 — the app box and its label whole, and the three
+ *  wires leaving it to the right as they draw (2.6–5.9). The providers draw
+ *  off-frame; the reader meets them when the first packet does. */
+const CAM_PHONE_START = { z: 1.0, fx: 250, fy: 310 };
+const CAM_PHONE: EngCamKey[] = [
+  /* A — ride the one delivery (5.4 → 7.8, power1.inOut, the packet's own)
+     from the app to the providers. The packet sits at frame x 132…287 the
+     whole way. Lands on 906 ± 246 = x 660…1152: the provider column whole,
+     the 429 stamp (956…1152), the label's landing (726…874), the fourteen
+     halts (830…960) and the break (732…787) with NETWORK DROP (708…812). The
+     convoy and its label enter from the left edge on the wire the camera has
+     just travelled (from 9.3 and 9.6). The teetering packet (730…737) sits
+     at frame x 67…70, 3 units left of the band; one unit further right
+     would cut the 429 stamp, which is the beat being read. Held to 18. */
+  { at: 5.4, dur: 2.4, z: 0.955, fx: 906, fy: 320, ease: "power1.inOut" },
+  /* B — back along the spine to the app as the old wires retract and the
+     engine starts to draw, on CAM's timing. 285 ± 235 covers x 50…520: the
+     app (its label 54…123 whole), the api box drawing at 21.0, the chassis'
+     corner and its label (268…392), the app→api wire drawing out of the
+     app's outlet (22.2) and the lane leaving the api (23.4). Held to 25.2;
+     the queue starts ruling itself just past the right edge (24.1) and is
+     met as the camera moves on along the lane. */
+  { at: 18.0, dur: 3.0, z: 1.0, fx: 285, fy: 310 },
+  /* B — on to the absorber as the queue finishes ruling itself (25.9) and
+     the meter and its label arrive (25.2–27.2), ready for the burst (27.4).
+     MEDIUM: the api where the burst lands (its label 272…403, the 202
+     stamp 297…380, the chassis label 268…392 above it) and the whole
+     six-slot queue to its head cell, with the meter's label (769…808)
+     beside the head, are 540u; 538 ± 272 at 0.865 covers x 266…810. That
+     is the whole of "ragged in": the packets come in off the app→api wire
+     the reader watched draw, reach the api in their two clumps, and fill
+     the queue to the brim. At 0.955 the head cell or the api's label would
+     be cut. The head packet parks (29.32) at frame x 438, right of the
+     band and inside the frame. */
+  { at: 25.2, dur: 2.0, z: 0.865, fx: 538, fy: 310 },
+  /* B — rhythmic out. Leaves once the second clump has reached the api
+     (29.5), sine so it starts as gently as the packets settle, and lands as
+     the meter first releases (31.2) on phase A's provider frame (x
+     660…1152): the queue's four head slots, the meter and its label, all
+     three wires and providers whole. Every departure flies 773 → 960 inside
+     the band. The queue's two tail slots (603, 637) leave the frame on the
+     way, so the column stepping forward is read at its head; the packets
+     parked there come back into frame as it steps. Decision logged: the
+     whole queue and the providers together would need z 0.85 for six
+     units. */
+  { at: 29.5, dur: 1.7, z: 0.955, fx: 906, fy: 320, ease: "sine.inOut" },
+  /* B — send twice, deliver once. MEDIUM: the api box where the duplicate
+     stops (266…410) and the stamp that names it (428…776) are 510u, and the
+     meter's label (769…808) sits right against the stamp's end, so the
+     closest frame that holds them all whole is 0.85: 537 ± 276.5 covers x
+     260…814. Leaves after the last delivery lands (37.5); the duplicate
+     comes in along the spine toward the camera and is in frame from 38.3,
+     stopping at the api's outlet (38.7) at frame x 124. */
+  { at: 37.2, dur: 1.6, z: 0.85, fx: 537, fy: 310 },
+  /* C1a — the rail drawing itself, on CAM's timing. MEDIUM, the one frame
+     that shows the retry road as a loop: its head at the provider's corner
+     (1150) and its far end climbing back into the queue (574) are 650u
+     apart, more than even 0.76 holds. 875 ± 309 covers x 566…1184: the
+     queue, the meter, the three providers, the ticks and their labels whole;
+     the rail's two outermost curves (545…566 and 1184…1195) run off the
+     edges. The provider goes dark in shot (44.6); the recovery packet enters
+     on the spine at 46.0 and is at the queue's head at 46.6. */
+  { at: 42.0, dur: 3.0, z: 0.76, fx: 875, fy: 360 },
+  /* C1b — push in to the circuit's right half, on CAM's timing, and HOLD it
+     through the recovery and the whole ladder (to 67.3). 985 ± 246 covers x
+     739…1231: the queue's head and the meter, the three providers with
+     every stamp and aside phase C writes on them (outage, back online, the
+     recovered line 928…1179, 429 · retry), the descent down the outside of
+     the column, and the 1s and 4s ticks with their labels whole. 16s
+     (710…732) is clearly out; it is read on the ride to the siding.
+     What is NOT in it, and why it does not move: each retry lap leaves the
+     tick to the left, climbs back to the spine at 574 and re-enters the
+     queue, and that far end of the loop (545…739) is out of shot for 0.65
+     units on the recovery lap, 0.7 on the ladder's first lap and 0.45 on
+     its second. A loop that does not fit 0.76 is held where the waits and the
+     backoff labels are read (R4), not circled; the reader has just seen the
+     whole loop draw in C1a, and the packet leaves along a drawn rail and
+     comes back along the drawn spine. The descent on the outside of the
+     column (x 1192) sits at frame x 435, right of the band and inside the
+     frame, for 0.2 units each time. The laptop's 49.4 and 56.0 keys are
+     not kept: on a phone they would be two moves inside a hold. */
+  { at: 46.2, dur: 2.2, z: 0.955, fx: 985, fy: 340 },
+  /* C2 — ride the exhausted packet to the siding, timed to its run along
+     the bottom of the rail (it is inside the band from 67.3 on): past 4s
+     and 16s unlit, down the siding, parked. 514 ± 246 covers x 268…760:
+     the dead-letter box, "dead letter" and "awaiting replay" whole, the
+     siding, the branch at 700, the 16s tick and label, and the chassis and
+     api labels above (268…403) whole rather than sliced; 4s (792) is
+     clearly out. */
+  { at: 67.3, dur: 1.2, z: 0.955, fx: 514, fy: 400, ease: "power1.inOut" },
+  /* C3 — ride the permanent error out to the provider, on CAM's timing
+     (70.0, 2.6). The packet is born at the app at 69.5, enters the frame at
+     70.0 and is inside the band from 70.25 to the strike. Lands on 1012 ±
+     246 = x 766…1258: "invalid address" and "permanent · no retry" whole,
+     the meter's label (769…808) and 4s whole. The descent down the outside
+     of the column (1192) sits at frame x 407, 8 right of the band; one more
+     step right would slice "meter". */
+  { at: 70.0, dur: 2.6, z: 0.955, fx: 1012, fy: 330, ease: "power1.inOut" },
+  /* C3 — and back with it to the siding, as it runs the rail at a constant
+     rate past three dark ticks (the packet turned round, so the camera
+     does): inside the band from the bottom of the column on, parked at 518
+     at frame x 239. */
+  { at: 74.8, dur: 2.0, z: 0.955, fx: 514, fy: 400, ease: "power2.inOut" },
+  /* D1 — the three lanes, on CAM's timing, panned on left to the app so the
+     flood and the otp are seen leaving it. MEDIUM by a hair: the app's label
+     (54…123), where both are born, and the lane labels (452…554) are 500u,
+     8 more than 0.955 holds. 305 ± 253 covers x 52…558: the app and api
+     whole, the split, all three lane labels, the lanes into the queue's
+     mouth. The otp is born (86.2) at frame x 87, inside the band. */
+  { at: 80.0, dur: 2.4, z: 0.93, fx: 305, fy: 310 },
+  /* D1 — ride with the otp, on its own clock and ease (86.2 → 88.6,
+     linear), from the app to the email provider. It overtakes the flood in
+     shot and stays at frame x 104…250 the whole way, HIGH PRIORITY over it.
+     Lands on 980 ± 240 = x 740…1220 at 0.98, a touch closer than the rest
+     so the ride is back at reading zoom halfway: the email provider whole,
+     4s whole and 16s (…732) clearly out, while the flood keeps arriving
+     faint along the lane. */
+  { at: 86.2, dur: 2.4, z: 0.98, fx: 980, fy: 260, ease: "none" },
+  /* D2 — the digest, framed before the seven appear on the spine (93.0),
+     and closer than reading zoom because it can be: 621.5 ± 218 covers x
+     404…839 and fy 210 ± 337 covers y −127…547. The run (470…773), DIGEST,
+     "7 events · 1 email", the envelope at the queue's head and the meter,
+     with the band (469…774) holding the whole run; the frame's bottom edge
+     passes between the rail (536) and every label under it, and its left
+     edge between the api's label (…403) and the lanes, so nothing is
+     sliced. Earlier than CAM's 93.0, which would land the frame after the
+     seven had already appeared off it. */
+  { at: 91.4, dur: 1.6, z: 1.08, fx: 621.5, fy: 210 },
+  /* D2 — ride the envelope to the provider, on its own clock and ease (96.8,
+     1.9, power1.inOut): it stays at frame x 320…402. 870 ± 246 covers x
+     624…1116: the email provider and its label whole, and "7 events · 1
+     email" (624…756) still whole until it fades. */
+  { at: 96.8, dur: 1.9, z: 0.955, fx: 870, fy: 280, ease: "power1.inOut" },
+  /* D3 — the fan-out's opening: the providers leave, the six terminals draw,
+     and the junction gets its name. 848 ± 246 covers x 602…1094: EVENT-
+     DRIVEN ARCHITECTURE (602…837) whole, the junction, the six wires and
+     every terminal label (1022…1092). The one event comes along the spine
+     from the app and is in frame from 104.3; it reaches the junction at
+     105.2 at frame x 227. A 22u drift left, 2.5 units after the envelope
+     ride: anything less leaves the engraving cut while it is read. */
+  { at: 101.2, dur: 1.2, z: 0.955, fx: 848, fy: 300 },
+  /* D3 — on to the receipts as the fan lands (106.6): 875 ± 246 covers x
+     629…1121, every "delivered · Nms" (990…1117) whole. The engraving, read
+     in the frame before, loses its first 27u to the left edge here. */
+  { at: 105.6, dur: 1.2, z: 0.955, fx: 875, fy: 300 },
+  /* D4 — the receipts going home. MEDIUM: six packets leave the terminals
+     (990) 0.16 apart and land on the strip (340…790); at 109.9 the train is
+     597u long, the head nearly home while the tail is still leaving, so it
+     fits nothing closer than 0.76. This key and the next follow the train
+     itself — 660 ± 309 covers x 351…969 at the widest — on an ease that
+     keeps every one of the six inside the frame from launch to landing
+     (frame x 2…464). The band cannot hold a 597u train at any legal zoom. */
+  { at: 108.5, dur: 1.3, z: 0.76, fx: 660, fy: 280, ease: "power1.in" },
+  /* D4 — the strip, read. MEDIUM: its name (298…359) and its legend
+     (686…820) are its two ends, 522u apart, and the labels either side of
+     it (the chassis' at 268, the engraving to 837) would be sliced by any
+     frame that only just held the strip; 553 ± 287 at 0.82 covers x
+     266…840 and slices nothing. */
+  { at: 109.8, dur: 1.2, z: 0.82, fx: 553, fy: 250, ease: "power1.out" },
   /* D5 — the workflow ladder, on CAM's timing. 210.5 ± 201 covers x
      10…411: the ladder, its engraving (16) and the api box's right wall
      (410) whole; the band 70…351 holds the step-1 packet (102) and the whole
-     "opened" route from the strip's email tick (340). */
+     "opened" route from the strip's email tick (340), which is the strip's
+     left end the last frame showed. */
   { at: 112.2, dur: 2.6, z: 1.17, fx: 210.5, fy: 170 },
-  /* D6 — the whole anatomy, on CAM's timing: 607 ± 603 covers x 4…1210, the
-     ladder (16) to the rail's bulge (1198), the strip (22) to the dead-letter
-     aside (614). The scene ends wide, as the laptop's does. */
+  /* D6 — R7, the one shot under 0.76: after the last event has landed (the
+     skip stamp, 120.75–121.6), pull back to the whole anatomy, on CAM's
+     timing, as the laptop ends. 607 ± 603 covers x 4…1210, the ladder (16)
+     to the rail's bulge (1198), the strip (22) to the dead-letter aside
+     (614). Everything in it has been read close first. The pull-back runs
+     the last 2.4 units of the pin (1.9% of the scene) and the whole picture
+     rests only as the section scrolls away. */
   { at: 121.6, dur: 2.4, z: 0.39, fx: 607, fy: 318 },
 ];
 
@@ -1256,10 +1332,16 @@ export function createEngineScene(): EngineScene {
 
   /* The phone camera's own contract. Two keys that overlap are two fromTo
      tweens fighting over the same three numbers, and the frame jumps when the
-     later one takes over. And the phone keeps every key the laptop has, at
-     the laptop's time (the house spec's first camera rule), so a retimed
-     desktop key that the phone table did not follow fails here, not on a
-     phone. Phone-only numbers; nothing on the desktop path reads them. */
+     later one takes over. The phone no longer keeps every laptop key (the
+     revised camera rules put reading before the laptop's timings), so what
+     is checked instead is the floor the owner's phone test set: no frame
+     wider than a medium shot (z 0.76) except the one pull-back after the
+     last event, which is the table's last key and ends with the scene. A
+     tween only passes through z between its two ends, so keys above the
+     floor keep every in-between frame above it too. And the otp ride has to
+     BE the otp's flight, or the packet drifts across the frame instead of
+     riding in it. Phone-only numbers; nothing on the desktop path reads
+     them. */
   CAM_PHONE.forEach((k, i) => {
     const prev = CAM_PHONE[i - 1];
     if (prev && k.at < prev.at + prev.dur) {
@@ -1268,11 +1350,16 @@ export function createEngineScene(): EngineScene {
     if (k.at + k.dur > TL_END) {
       throw new Error(`[engine] phone camera key at ${k.at} runs past the end of the scene`);
     }
-  });
-  for (const d of CAM) {
-    if (!CAM_PHONE.some((k) => k.at === d.at && k.dur === d.dur)) {
-      throw new Error(`[engine] the phone camera has no key on the laptop's ${d.at}`);
+    if (k.z < 0.76 && i !== CAM_PHONE.length - 1) {
+      throw new Error(`[engine] phone camera key at ${k.at} is wider than a medium shot (z ${k.z} < 0.76)`);
     }
+  });
+  const phoneLast = CAM_PHONE[CAM_PHONE.length - 1]!;
+  if (CAM_PHONE_START.z < 0.76 || phoneLast.at + phoneLast.dur !== TL_END) {
+    throw new Error("[engine] the phone camera opens wide, or its pull-back is not the scene's last move");
+  }
+  if (!CAM_PHONE.some((k) => k.at === OTP_T0 && k.dur === OTP_DUR && k.ease === "none")) {
+    throw new Error("[engine] the phone camera no longer rides the otp's flight");
   }
 
   /** The QUEUE_SLOTS − 1 dividers of one lane, ruled between its walls. */
@@ -2197,7 +2284,9 @@ export function createEngineScene(): EngineScene {
         ft(
           camState,
           { z: prev.z, fx: prev.fx, fy: prev.fy },
-          { z: k.z, fx: k.fx, fy: k.fy, duration: k.dur, ease: "power2.inOut" },
+          /* Only a phone key carries an ease (EngCamKey); every laptop key
+             takes the house curve, exactly as before. */
+          { z: k.z, fx: k.fx, fy: k.fy, duration: k.dur, ease: (k as EngCamKey).ease ?? "power2.inOut" },
           k.at,
         );
         prev = k;
