@@ -103,6 +103,7 @@
    ══════════════════════════════════════════════════════════════════════════ */
 
 import { gsap } from "gsap";
+import { PHONE_MOTION, domLedger } from "./phone";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -255,6 +256,204 @@ const CAM: { at: number; dur: number; z: number; fx: number; fy: number }[] = [
   { at: 148.0, dur: 3.0, z: 1.0, fx: bayCx(8), fy: CAM_FY }, // the landing
 ];
 const CAM_START = { z: 1, fx: bayCx(0), fy: CAM_FY };
+
+/* ── The phone camera (the close cut) ──────────────────────────────────────
+   The same film through a portrait lens (tasks/phone-cut-spec.md, Turn's,
+   Engine's and Agents' construction). The stage's viewBox becomes a 470 × H
+   frame at the desktop's unit scale, so at zoom z the frame shows 470/z
+   across. PHONE_FRAME_H is the stage box on a 390 × 780 phone under this
+   scene's rail (measured, see the phone CSS block) at 470 units across, so
+   there the svg fills the box edge to edge.
+
+   THE FRAME IS TWO BANDS. The version rail is frame furniture at y 40…92,
+   so the top PHONE_RAIL_BAND units of the frame belong to it and the world
+   is filmed in the band under it: the camera's centre is that band's middle,
+   and every key keeps the chip's lane either wholly under the rail band or
+   wholly above the frame (asserted), so the chip never runs under the
+   recorder's lettering.
+
+   Read every key below in these terms (390px wide phone):
+     · visible world x = fx ± 235/z; the central 70% band = fx ± 164.5/z
+     · visible world y under the rail = fy + (100 − CY)/z … fy + (H − CY)/z
+     · the svg draws 0.81 CSS px per unit there (380 × 390, measured), so
+       12u type reads at 9.7·z px: z 0.955 reads at 9.3px.
+   A bay is 1080 wide and its content up to 960, so a station is filmed in
+   two or three framings with pans that follow the action. The chip parks on
+   its road above each station and is 344 wide: where a station's content
+   sits to one side of it, the reading frame crosses the parked chip (logged
+   for the owner in tasks/todo.md). */
+const PHONE_FRAME_W = 470;
+const PHONE_FRAME_H = 482;
+const PHONE_RAIL_BAND = 100;
+const PHONE_CAM_CX = PHONE_FRAME_W / 2;
+const PHONE_CAM_CY = (PHONE_RAIL_BAND + PHONE_FRAME_H) / 2;
+/** The landing's furniture (the pile and the printer) is frame furniture on
+ *  the laptop, laid over bay 8, which is bare world. On a phone it is filmed
+ *  where the laptop's camera shows it: in bay 8, at the desktop's own
+ *  world-to-frame offset, so the phone camera can pan across it like any
+ *  other station and the parked chip keeps its place above the printer. */
+const PHONE_LAND_DX = bayCx(8) - FRAME_CX;
+const PHONE_LAND_DY = CAM_FY - FRAME_CY;
+/** A phone key: the desktop's shape, plus `wide` for the whole-picture
+ *  moments allowed below the reading floor (house spec, camera rule 4). */
+interface PhoneCamKey {
+  at: number;
+  dur: number;
+  z: number;
+  fx: number;
+  fy: number;
+  wide?: true;
+}
+/** The diff panel whole (x 200…840, 680 across at 0.69) while it draws
+ *  itself — the opening assembly. */
+const CAM_PHONE_START = { z: 0.69, fx: 520, fy: 376 };
+const CAM_PHONE: readonly PhoneCamKey[] = [
+  /* S1 — ADDED. In to reading scale as the file's lines arrive (5.2). 425 ±
+     235 covers x 190…660: the panel's left wall (200), the file's name, the
+     gutter and every line (to 561), the caret's walk and the swap. The
+     panel's right wall (840) is past the edge: a 640u document does not fit
+     a phone at reading scale. */
+  { at: 4.6, dur: 1.4, z: 1.0, fx: 425, fy: 350 },
+  /* ADDED — with the chip as it lifts off the line (13.8 → 16.4): 478 ± 235
+     covers x 243…713, the chip at rest whole (368…712) and every line from
+     its first glyph (246); the gutter is clearly out and the file's name is
+     cut by the edge. */
+  { at: 13.8, dur: 2.6, z: 1.0, fx: 478, fy: 350 },
+  /* S2 — on CAM's timing, with the chip. 1460 ± 235 covers x 1225…1695:
+     the bench's header (1250) and all three scenario cards (1250…1600)
+     whole; the chip lands at frame 395, inside the band, its right end
+     cut by the edge. */
+  { at: 18.0, dur: 3.0, z: 1.0, fx: 1460, fy: 340 },
+  /* The judge, on CAM's timing. 1.2 and not 1.14: 1820 ± 196 covers the
+     card whole (1650…1990), and y 458 puts the chip's lane above the frame
+     (asserted) while the card's top (300) clears the rail band at frame
+     101. */
+  { at: 26.6, dur: 2.4, z: 1.2, fx: 1820, fy: 458 },
+  /* Back out, on CAM's timing, to the cards for the third verdict. */
+  { at: 33.6, dur: 2.2, z: 1.0, fx: 1460, fy: 340 },
+  /* S3 — on CAM's timing. 2515 ± 240 covers x 2275…2755: the check row
+     (2400…2740), the shut gate and both jambs, and the chip stopped (2342)
+     and pushed back (2282) whole. */
+  { at: 38.0, dur: 3.0, z: 0.98, fx: 2515, fy: 320 },
+  /* ADDED — through the gate, with the chip (51.0 → 53.2). 2850 ± 240
+     covers x 2610…3090: the chip through (2728…3072) whole, the open gate,
+     the third mark and "3 passing"; the left edge falls in the gap between
+     the second and third marks. */
+  { at: 51.0, dur: 2.2, z: 0.98, fx: 2850, fy: 320 },
+  /* S4 — on CAM's timing. 3540 ± 235 covers the customer's dashboard whole
+     (3320…3760); the chip lands on the field's centre at frame 235. */
+  { at: 62.0, dur: 3.0, z: 1.0, fx: 3540, fy: 360 },
+  /* ADDED — WIDE, and it is the station's argument: every control on the
+     dashboard dims while `save anyway` lights, and the two are 900u apart.
+     3780 ± 470 covers both panels (3320…4240). */
+  { at: 69.6, dur: 1.2, z: 0.5, fx: 3780, fy: 360, wide: true },
+  /* ADDED — in on the check's own panel for its three results and the
+     verdict. 4025 ± 235 covers x 3790…4260 (the panel 3800…4240). */
+  { at: 73.0, dur: 1.0, z: 1.0, fx: 4025, fy: 360 },
+  /* ADDED — back to the dashboard as its controls come back up (75.4) and
+     the chip rises out of the field (76.0 → 77.6). */
+  { at: 75.8, dur: 1.2, z: 1.0, fx: 3540, fy: 360 },
+  /* S5 — on CAM's timing. 4800 ± 240 covers x 4560…5040: the switch, the
+     counter and its caption, the lanes' first 380u, and the chip parked
+     whole (4688…5032). */
+  { at: 78.0, dur: 3.0, z: 0.98, fx: 4800, fy: 360 },
+  /* ADDED — both arms judged. 5275 ± 235 covers x 5040…5510: the merge, the
+     two marks, the two bars and their labels; the chip (to 5032) is
+     clearly out on the left and bay 5 (5480+) has not drawn yet. */
+  { at: 87.6, dur: 1.0, z: 1.0, fx: 5275, fy: 360 },
+  /* ADDED — back to the switch, landing at PHONE_TOGGLE_FROM: the switch is
+     the reader's from here until the camera leaves for station 6. 4778 ± 240
+     covers x 4538…5018: the whisper "click to switch" (4541…4632, measured)
+     whole, which costs the parked chip its last 14u. */
+  { at: 90.2, dur: 1.0, z: 0.98, fx: 4778, fy: 360 },
+  /* S6 — on CAM's timing, with the chip to frame 372. 5800 ± 240 covers x
+     5560…6040: the fork, both models and the cheap model's lane. */
+  { at: 98.0, dur: 3.0, z: 0.98, fx: 5800, fy: 360 },
+  /* ADDED — left to where turn 1 enters (its outline traces 101.4 → 102.2,
+     its words at 101.8): 5695 ± 240 covers x 5455…5935, the message's start
+     (5455) and the cost ticker whole. */
+  { at: 101.0, dur: 0.8, z: 0.98, fx: 5695, fy: 360 },
+  /* ADDED — the reach and the barrier (108.2 → 110.4). 5854 ± 246 covers x
+     5608…6100: both models, the message at either, the barrier and its
+     label (to 6048), and the ticker's last two readings — the edge falls in
+     the gap before "· $0.0008" — the stall included. */
+  { at: 107.8, dur: 1.2, z: 0.955, fx: 5854, fy: 360 },
+  /* ADDED — WIDE, after the rise (112.8): the turn on the main model AND the
+     tool it was allowed to call, 600u apart, are the station's last sentence
+     together. 5992 ± 309 covers x 5683…6301: the main model with the turn
+     on it (5685…5895), the barrier, the reach and the tool with "refund ·
+     done" whole (to 6290). At reading scale either end is sliced. */
+  { at: 112.8, dur: 1.0, z: 0.76, fx: 5992, fy: 360, wide: true },
+  /* S7 — on CAM's timing. 6918 ± 235 covers x 6683…7153: the agent box with
+     both doors' jambs (6890…7150); the chip lands at frame 337. */
+  { at: 114.0, dur: 3.0, z: 1.0, fx: 6918, fy: 360 },
+  /* ADDED — WIDE, for the order question's entrance (117.8, at 6565): its
+     start and the door it walks through are 590u apart. 6855 ± 297 covers x
+     6558…7152, the question and the whole box with both jambs. At reading
+     scale the frame would cut the box's lettering. */
+  { at: 117.0, dur: 0.8, z: 0.79, fx: 6855, fy: 360, wide: true },
+  /* ADDED — with the question through the left door, on its own clock. */
+  { at: 118.8, dur: 1.6, z: 1.0, fx: 6918, fy: 360 },
+  /* ADDED — WIDE: the knock, the two cards and the note under the door,
+     with the box they are about. 6845 ± 309 covers x 6536…7154: both cards
+     (6540…6940), the knock, the note's whole run and the box with the
+     answered question inside it (to 7150). Every reading-scale frame here
+     cuts either the policy card or the box's lettering. */
+  { at: 120.4, dur: 1.2, z: 0.76, fx: 6845, fy: 360, wide: true },
+  /* ADDED — the reply rules. 7120 ± 235 covers x 6885…7355: the box whole
+     (6900…7150), the reply at the door, redacted, and shipped (to 7345) and
+     its receipt; the reply ends at frame 395, inside the band. y 255 tilts
+     up just far enough that the two cards (452+) are below the frame
+     rather than sliced at its corner (the box's floor is 432). */
+  { at: 126.6, dur: 1.2, z: 1.0, fx: 7120, fy: 255 },
+  /* S8 — on CAM's timing, WIDE-ish: the flood is one lane read whole. 8003 ±
+     267 covers x 7736…8270: the counter (7740), the ledger, the valve and the
+     limit's label (to 8266) whole. 0.88 is the closest zoom holding the
+     counter and the limit together (12u at 8.5px). */
+  { at: 132.0, dur: 3.0, z: 0.88, fx: 8003, fy: 380, wide: true },
+  /* ADDED — the other four answered. 8300 ± 235 covers x 8065…8535: the
+     valve and "held", the four replies, delivered, latencies, the bracket
+     and its label (8351…8530). */
+  { at: 138.2, dur: 1.0, z: 1.0, fx: 8300, fy: 360 },
+  /* ADDED — the notice back to customer 3 (7940 → 7810), in the flood's
+     frame again. */
+  { at: 141.0, dur: 1.0, z: 0.88, fx: 8003, fy: 380, wide: true },
+  /* ADDED — the ghost of the other design, and what it does to the four. */
+  { at: 142.8, dur: 1.0, z: 1.0, fx: 8300, fy: 360 },
+  /* THE LANDING — on CAM's timing, with the chip into bay 8 (frame 314).
+     9092 ± 270 covers x 8822…9362: the pile and its caption (8864…), the
+     pointer to the printer, and the parked chip (9008…9352); y 403 shows
+     184…622 under the rail band, the chip (185) to the pile's lowest card
+     (~621). 0.87 is what holds the chip and the floor at once (12u at
+     8.4px). */
+  { at: 148.0, dur: 3.0, z: 0.87, fx: 9092, fy: 403, wide: true },
+  /* ADDED — down and across to the printer as soon as the chip has parked
+     (the feed starts at 150.2, so the strip's top fifth is out on arrival):
+     9481 ± 235 covers x 9246…9716, the strip (9260…9580) and the door's
+     whisper (to 9703) whole; y 510 puts the chip above the frame and the
+     mouth (323) just under the rail band (frame 104). The scene ends here: the receipt
+     and its door, the phone's terms for the laptop's landing. */
+  { at: 151.0, dur: 1.4, z: 1.0, fx: 9481, fy: 510 },
+];
+/** The switch is the reader's on a phone once the camera is back on it. The
+ *  laptop's window opens at TOGGLE_FROM; the phone's opens when its camera
+ *  lands, and closes where the laptop's does. */
+const PHONE_TOGGLE_FROM = 91.2;
+/** The smallest tap target a phone build places, in CSS px (house spec: at
+ *  least 40 × 40 on a 360 phone; 44 leaves the margin a thumb needs). */
+const PHONE_TAP = 44;
+/** THE RAIL ON A PHONE. 1020u of recorder do not fit a 470u frame at their
+ *  authored size, so the rail scrolls its own window, the way the camera
+ *  follows the chip: before each stamp that would land past the frame's edge
+ *  the whole rail slides left so the new stamp lands inside it, with history
+ *  to its left. Every stop puts the frame's left edge in a gap between two
+ *  stamps, so a stamped label is always whole or clearly gone (asserted). */
+const RAIL_PHONE: readonly { at: number; dur: number; dx: number }[] = [
+  { at: 79.6, dur: 1.2, dx: -170 }, //  before "canary 10%" (81.0)
+  { at: 92.2, dur: 1.2, dx: -296 }, //  before "promoted" (93.6); "routed" fits too
+  { at: 128.4, dur: 1.2, dx: -418 }, // before "gated" (129.8)
+  { at: 138.2, dur: 1.2, dx: -555 }, // before "throttled 1" (139.6)
+];
 
 /* ══════════════════════════════════════════════════════════════════════════
    THE VERSION RAIL  —  frame furniture
@@ -2090,6 +2289,118 @@ export function createEditScene(): EditScene {
     }
     if (toFrame(CONTENT_Y0) < RAIL_LBL_Y + 10) {
       throw new Error("[edit] a station's content reaches into the version rail");
+    }
+  }
+  /* THE PHONE CAMERA'S OWN CONTRACT, beside the laptop's and weakening none
+     of it: these are phone-only numbers and nothing on the desktop path reads
+     them. Two keys that overlap are two fromTo tweens fighting over three
+     numbers; a phone key missing a laptop key's timing is a pan the phone
+     forgot (the house spec's first camera rule); and the chip may never ride
+     under the recorder's lettering at rest. */
+  {
+    for (const [i, k] of CAM_PHONE.entries()) {
+      const prev = CAM_PHONE[i - 1];
+      if (k.z <= 0 || k.dur <= 0) throw new Error(`[edit] phone camera key at ${k.at} is not a move`);
+      if (prev && k.at < prev.at + prev.dur) {
+        throw new Error(`[edit] phone camera key at ${k.at} starts before the one at ${prev.at} has landed`);
+      }
+      if (k.at + k.dur > HOLD_FROM) {
+        throw new Error(`[edit] phone camera key at ${k.at} is still moving in the held ending`);
+      }
+      if (!k.wide && k.z < 0.955) {
+        throw new Error(`[edit] phone camera key at ${k.at} reads 12u type under 9.5px without being a wide moment`);
+      }
+    }
+    for (const d of CAM) {
+      if (!CAM_PHONE.some((k) => k.at === d.at && k.dur === d.dur)) {
+        throw new Error(`[edit] the phone camera has no key on the laptop's ${d.at}`);
+      }
+    }
+    for (const p of [CAM_PHONE_START, ...CAM_PHONE]) {
+      const top = PHONE_CAM_CY + p.z * (CHIP_LANE_Y - CHIP_H / 2 - p.fy);
+      const bottom = PHONE_CAM_CY + p.z * (CHIP_LANE_Y + CHIP_H / 2 - p.fy);
+      if (!(top >= PHONE_RAIL_BAND || bottom <= 0)) {
+        throw new Error("[edit] a phone camera pose parks the chip under the version rail");
+      }
+    }
+    /** The phone camera's pose at rest at time t. */
+    const phonePoseAt = (t: number): { z: number; fx: number; fy: number } => {
+      let pose: { z: number; fx: number; fy: number } = CAM_PHONE_START;
+      for (const k of CAM_PHONE) if (k.at + k.dur <= t) pose = k;
+      return pose;
+    };
+    /* The switch: the camera is parked on it for the reader's whole window,
+       the window is the laptop's or later and as long as the laptop's floor,
+       and the hit box stands in the frame, under the rail band. */
+    if (
+      PHONE_TOGGLE_FROM < TOGGLE_FROM ||
+      TOGGLE_TO - PHONE_TOGGLE_FROM < 6 ||
+      CAM_PHONE.some((k) => k.at < TOGGLE_TO && k.at + k.dur > PHONE_TOGGLE_FROM)
+    ) {
+      throw new Error("[edit] the phone camera moves while the switch is the reader's");
+    }
+    {
+      const p = phonePoseAt(PHONE_TOGGLE_FROM);
+      const x0 = PHONE_CAM_CX + p.z * (SW_BOX_X - HIT_PAD - p.fx);
+      const x1 = PHONE_CAM_CX + p.z * (SW_BOX_X + SW_BOX_W + HIT_PAD - p.fx);
+      const y0 = PHONE_CAM_CY + p.z * (SW_BOX_Y - HIT_PAD - p.fy);
+      const y1 = PHONE_CAM_CY + p.z * (SW_BOX_Y + SW_BOX_H + HIT_PAD - p.fy);
+      if (x0 < 0 || x1 > PHONE_FRAME_W || y0 < PHONE_RAIL_BAND || y1 > PHONE_FRAME_H) {
+        throw new Error("[edit] the phone camera does not hold the switch in frame while it is live");
+      }
+    }
+    /* The rail's window: every stamp lands inside it, nothing moves the rail
+       while a stamp is drawing, and at every stop each label already on the
+       rail is whole or clearly gone. */
+    const railDxAt = (t: number): number => {
+      let dx = 0;
+      for (const r of RAIL_PHONE) if (r.at + r.dur <= t) dx = r.dx;
+      return dx;
+    };
+    const stampDraw = 1.5;
+    const checks = [
+      ...STAMPS.flatMap((s) => (s.at === null ? [] : [s.at])),
+      ...RAIL_PHONE.map((r) => r.at + r.dur),
+    ];
+    for (const s of STAMPS) {
+      if (s.at === null) continue;
+      const at = s.at;
+      if (RAIL_PHONE.some((r) => r.at < at + stampDraw && r.at + r.dur > at)) {
+        throw new Error(`[edit] the phone's rail slides while "${s.label}" is being stamped`);
+      }
+    }
+    for (const t of checks) {
+      const dx = railDxAt(t);
+      const blocks: [number, number][] = [
+        [RAIL_X0 - monoWidth(RAIL_ORIGIN_LABEL, RAIL_LBL_SIZE) / 2, RAIL_X0 + monoWidth(RAIL_ORIGIN_LABEL, RAIL_LBL_SIZE) / 2],
+      ];
+      for (const [i, s] of STAMPS.entries()) {
+        if (s.at !== null && s.at <= t) blocks.push([stampX(i) - stampWidth(i) / 2, stampX(i) + stampWidth(i) / 2]);
+      }
+      for (const [a, b] of blocks) {
+        const inside = a + dx >= 0 && b + dx <= PHONE_FRAME_W;
+        const gone = b + dx <= 0 || a + dx >= PHONE_FRAME_W;
+        if (!inside && !gone) throw new Error(`[edit] the phone's rail window slices a stamp at ${t}`);
+      }
+      for (const [i, s] of STAMPS.entries()) {
+        if (s.at === t && (stampX(i) - stampWidth(i) / 2 + dx < 0 || stampX(i) + stampWidth(i) / 2 + dx > PHONE_FRAME_W)) {
+          throw new Error(`[edit] the phone's rail stamp "${s.label}" lands outside the frame`);
+        }
+      }
+    }
+    /* And the ending holds the strip and its door whole, under the rail. */
+    {
+      const p = phonePoseAt(HOLD_FROM);
+      const fx = (x: number): number => PHONE_CAM_CX + p.z * (x + PHONE_LAND_DX - p.fx);
+      const fy = (y: number): number => PHONE_CAM_CY + p.z * (y + PHONE_LAND_DY - p.fy);
+      if (
+        fx(RCPT_X) < 0 ||
+        fx(TEAR_HERE_X + TEAR_HERE.length * TEAR_HERE_SIZE * TEAR_HERE_ADV) > PHONE_FRAME_W ||
+        fy(MOUTH_Y - TEETH_H) < PHONE_RAIL_BAND ||
+        fy(TEAR_HERE_Y + 4) > PHONE_FRAME_H
+      ) {
+        throw new Error("[edit] the phone's last frame does not hold the receipt and its door");
+      }
     }
   }
   /* The prompt panel has to hold the prompt. The longest line is the EDITED
@@ -4722,10 +5033,39 @@ export function createEditScene(): EditScene {
    *  bbox drifts a little further off with every keyframe. */
   function applyCam(): void {
     const { z, fx, fy } = camState;
+    if (phoneCut) {
+      applyPhoneCam();
+      return;
+    }
     cam.setAttribute(
       "transform",
       `translate(${(FRAME_CX - z * fx).toFixed(3)} ${(FRAME_CY - z * fy).toFixed(3)}) scale(${z.toFixed(5)})`,
     );
+  }
+
+  /* ── the phone cut's camera ──────────────────────────────────────────────
+     True only while the phone build is live; its cleanup puts it back. The
+     same three numbers, filmed against the phone's frame centre, and two
+     more things painted from the same frame: the rail's own window (railDx)
+     and the landing's furniture, which the phone films in bay 8 through the
+     camera (PHONE_LAND_*). Every attribute written here is in the phone
+     build's ledger. */
+  let phoneCut = false;
+  const railState = { dx: 0 };
+  const railParts: SVGElement[] = [railLine, railOriginTick, railOriginLbl, notchV6, notchV7, stampsG];
+  const landParts: SVGGElement[] = [q<SVGGElement>(svg, "#edt-pile"), q<SVGGElement>(svg, "#edt-receipt")];
+
+  function applyPhoneCam(): void {
+    const { z, fx, fy } = camState;
+    const tx = PHONE_CAM_CX - z * fx;
+    const ty = PHONE_CAM_CY - z * fy;
+    cam.setAttribute("transform", `translate(${tx.toFixed(3)} ${ty.toFixed(3)}) scale(${z.toFixed(5)})`);
+    const land =
+      `translate(${(tx + z * PHONE_LAND_DX).toFixed(3)} ${(ty + z * PHONE_LAND_DY).toFixed(3)}) ` +
+      `scale(${z.toFixed(5)})`;
+    for (const el of landParts) el.setAttribute("transform", land);
+    const rail = `translate(${railState.dx.toFixed(3)} 0)`;
+    for (const el of railParts) el.setAttribute("transform", rail);
   }
 
   /* ════════════════════════════════════════════════════════════════════════
@@ -4820,6 +5160,10 @@ export function createEditScene(): EditScene {
    *  a `max-height` letterboxes the viewBox on a short window, and a ratio of
    *  widths would then place the control off the thing it operates. */
   function placeToggle(): void {
+    if (phoneCut) {
+      placePhoneToggle();
+      return;
+    }
     const m = svg.getScreenCTM();
     if (!m) return;
     /* World → frame, at the resting camera the toggle's window guarantees. */
@@ -4834,6 +5178,26 @@ export function createEditScene(): EditScene {
     toggle.style.top = `${p0.y - stageBox.top - HIT_PAD * k}px`;
     toggle.style.width = `${(SW_BOX_W + 2 * HIT_PAD) * k}px`;
     toggle.style.height = `${(SW_BOX_H + 2 * HIT_PAD) * k}px`;
+  }
+
+  /** The same button on a phone, placed through the camera's OWN screen
+   *  matrix (the phone camera is parked on the switch for the whole live
+   *  window, asserted at boot), and never smaller than a finger: the drawn
+   *  switch plus HIT_PAD is ~46 × 41px on a 390 phone and under 40 on a 360
+   *  one, so the box grows about its own centre to PHONE_TAP px. */
+  function placePhoneToggle(): void {
+    const m = cam.getScreenCTM();
+    if (!m) return;
+    const p0 = new DOMPoint(SW_BOX_X - HIT_PAD, SW_BOX_Y - HIT_PAD).matrixTransform(m);
+    const p1 = new DOMPoint(SW_BOX_X + SW_BOX_W + HIT_PAD, SW_BOX_Y + SW_BOX_H + HIT_PAD).matrixTransform(m);
+    if (!(p1.x > p0.x)) return;
+    const w = Math.max(p1.x - p0.x, PHONE_TAP);
+    const h = Math.max(p1.y - p0.y, PHONE_TAP);
+    const stageBox = stage.getBoundingClientRect();
+    toggle.style.left = `${(p0.x + p1.x) / 2 - w / 2 - stageBox.left}px`;
+    toggle.style.top = `${(p0.y + p1.y) / 2 - h / 2 - stageBox.top}px`;
+    toggle.style.width = `${w}px`;
+    toggle.style.height = `${h}px`;
   }
 
   function armToggle(on: boolean): void {
@@ -4921,7 +5285,9 @@ export function createEditScene(): EditScene {
    *  screen matrix — the receipt is frame furniture, so its own coordinates
    *  are frame coordinates and no camera arithmetic is involved. */
   function placeTear(): void {
-    const m = svg.getScreenCTM();
+    /* On a phone the receipt is filmed by the camera (applyPhoneCam), so its
+       own group's matrix is the one that maps its coordinates to the screen. */
+    const m = phoneCut ? landParts[1]!.getScreenCTM() : svg.getScreenCTM();
     if (!m) return;
     const p0 = new DOMPoint(RCPT_X, MOUTH_Y).matrixTransform(m);
     const p1 = new DOMPoint(RCPT_X + RCPT_W, RCPT_PERF_Y).matrixTransform(m);
@@ -4952,7 +5318,7 @@ export function createEditScene(): EditScene {
   /** THE SNAP, THE FALL, AND THE GLIDE. */
   function tearOff(): void {
     if (tearing || !doorArmed) return;
-    const m = svg.getScreenCTM();
+    const m = phoneCut ? landParts[1]!.getScreenCTM() : svg.getScreenCTM();
     if (!m) return;
     tearing = true;
     tearBtn.hidden = true;
@@ -5170,7 +5536,12 @@ export function createEditScene(): EditScene {
        Scene 4's ticket's numbers exactly — two doors on one page must not
        move it at two different speeds. Computed at click time, because a pin
        spacer landing moves every geometry on the page. */
-    const proofPin = doc.querySelector<HTMLElement>("#prf-pin");
+    let proofPin = doc.querySelector<HTMLElement>("#prf-pin");
+    /* On a phone the proof is not pinned yet. Its pin is in flow (its top is
+       the masthead), which is where the glide lands; were it ever hidden it
+       would measure 0 and glide nowhere, so its section is the fallback —
+       Agents' rule for an unpinned next scene. */
+    if (phoneCut && proofPin?.hidden) proofPin = doc.querySelector<HTMLElement>("#scene-proof");
     if (proofPin) {
       const target = window.scrollY + proofPin.getBoundingClientRect().top;
       gliding = gsap.to(window, {
@@ -5193,7 +5564,9 @@ export function createEditScene(): EditScene {
    *  scrolled. The switch is live inside station 5's settled dwell; the door
    *  is live inside the held ending and nowhere else. */
   function syncArm(t: number): void {
-    armToggle(t >= TOGGLE_FROM && t < TOGGLE_TO);
+    /* The phone's window opens when its camera is back on the switch
+       (PHONE_TOGGLE_FROM); the laptop's is exactly what it was. */
+    armToggle(t >= (phoneCut ? PHONE_TOGGLE_FROM : TOGGLE_FROM) && t < TOGGLE_TO);
     armDoor(t >= HOLD_FROM);
   }
 
@@ -5273,9 +5646,13 @@ export function createEditScene(): EditScene {
     gsap.set(chip, { x: LINE_X + CHIP_W / 2, y: lineY(EDIT_LINE) });
     gsap.set(caret, { x: LINE_X + 4, y: lineY(EDIT_LINE) + CARET_DY });
 
-    camState.z = CAM_START.z;
-    camState.fx = CAM_START.fx;
-    camState.fy = CAM_START.fy;
+    /* The phone films from its own wide start, with the rail at its first
+       window; the laptop's three numbers are untouched. */
+    const start = phoneCut ? CAM_PHONE_START : CAM_START;
+    railState.dx = 0;
+    camState.z = start.z;
+    camState.fx = start.fx;
+    camState.fy = start.fy;
     applyCam();
   }
 
@@ -5686,7 +6063,34 @@ export function createEditScene(): EditScene {
      THE SCRUB
      ════════════════════════════════════════════════════════════════════════ */
 
-  function buildScrub(): void {
+  /* `cut` is absent on the laptop, and the laptop's build is exactly what it
+     was: every phone-only write sits behind it and is undone by the ledger
+     returned from here, which gsap.matchMedia runs on the way out. */
+  function buildScrub(cut?: "close"): (() => void) | undefined {
+    const ledger = cut ? domLedger() : null;
+    if (ledger) {
+      /* A control left live by a laptop build that was narrowed mid-window
+         would never re-place itself (armToggle returns early when nothing
+         changed), so the phone starts from both doors shut. */
+      armToggle(false);
+      armDoor(false);
+      phoneCut = true;
+      /* The CSS's hook for the one-column pin, the sideways progress line
+         and the portrait stage. Every attribute applyPhoneCam rewrites per
+         frame is in the ledger with its authored value, and so are the two
+         buttons' inline boxes, which the phone places. */
+      ledger.attr(pin, "data-phone-view", cut!);
+      ledger.attr(svg, "viewBox", `0 0 ${PHONE_FRAME_W} ${PHONE_FRAME_H}`);
+      ledger.attr(cam, "transform", cam.getAttribute("transform") ?? "");
+      for (const el of [...railParts, ...landParts]) {
+        ledger.attr(el, "transform", el.getAttribute("transform") ?? "");
+      }
+      ledger.attr(toggle, "style", toggle.getAttribute("style") ?? "");
+      ledger.attr(tearBtn, "style", tearBtn.getAttribute("style") ?? "");
+      ledger.prop(pin, "--phone-frame-w", String(PHONE_FRAME_W));
+      ledger.prop(pin, "--phone-frame-h", String(PHONE_FRAME_H));
+    }
+
     restState();
 
     /* The scene materialises on the way in, on its own trigger — the pin's
@@ -5747,7 +6151,26 @@ export function createEditScene(): EditScene {
     };
 
     /* ── the camera ─────────────────────────────────────────────────────── */
-    {
+    if (ledger) {
+      /* THE PHONE'S CAMERA, key by key (CAM_PHONE), and the rail's own
+         window (RAIL_PHONE). Explicit at both ends, so a reverse scrub flies
+         the same line back. */
+      let prev: { z: number; fx: number; fy: number } = CAM_PHONE_START;
+      for (const k of CAM_PHONE) {
+        ft(
+          camState,
+          { z: prev.z, fx: prev.fx, fy: prev.fy },
+          { z: k.z, fx: k.fx, fy: k.fy, duration: k.dur, ease: "power2.inOut" },
+          k.at,
+        );
+        prev = k;
+      }
+      let prevDx = 0;
+      for (const r of RAIL_PHONE) {
+        ft(railState, { dx: prevDx }, { dx: r.dx, duration: r.dur, ease: "power2.inOut" }, r.at);
+        prevDx = r.dx;
+      }
+    } else {
       let prev = CAM_START;
       for (const k of CAM) {
         ft(
@@ -6470,6 +6893,16 @@ export function createEditScene(): EditScene {
     if (TL_END - HOLD_FROM < 6) {
       throw new Error("[edit] there is no still frame left at the end of the scene");
     }
+
+    if (!ledger) return undefined;
+    return () => {
+      /* Both doors shut before the DOM goes back, so the next build (the
+         laptop's, past 768px) arms them from scratch on its own geometry. */
+      armToggle(false);
+      armDoor(false);
+      ledger.restore();
+      phoneCut = false;
+    };
   }
 
   /* ════════════════════════════════════════════════════════════════════════
@@ -6634,9 +7067,21 @@ export function createEditScene(): EditScene {
     },
   );
 
-  mm.add("(max-width: 767.98px) and (prefers-reduced-motion: no-preference)", () =>
-    buildStill(false),
-  );
+  /* A phone gets the scene itself now, in the close cut, not the still cards
+     (tasks/phone-cut-spec.md). Same query string the still used, so the two
+     can never both run. The switch and the door are wired here too: a tap is
+     a click on a real <button>. Their hover halves stay behind the laptop's
+     fine-pointer query above. */
+  mm.add(PHONE_MOTION, () => {
+    const undo = buildScrub("close");
+    const unToggle = wireToggle();
+    const unDoor = wireDoor();
+    return () => {
+      unToggle();
+      unDoor();
+      undo?.();
+    };
+  });
 
   mm.add("(prefers-reduced-motion: reduce)", () => buildStill(true));
 
