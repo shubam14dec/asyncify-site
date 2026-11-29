@@ -60,6 +60,7 @@
    ══════════════════════════════════════════════════════════════════════════ */
 
 import { gsap } from "gsap";
+import { type CamKey, PHONE_MOTION, domLedger } from "./phone";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -809,6 +810,145 @@ const STILL_VIEW = [
   },
 ] as const;
 
+/* ── The phone camera (the close cut) ──────────────────────────────────────
+   The same film through a portrait lens (tasks/phone-cut-spec.md, Turn's and
+   Engine's construction), with one difference this scene forces: there is no
+   camera GROUP to move, because the laptop films this composition whole.
+   So the phone build films it by writing the stage svg's own viewBox, once
+   per frame, from three tweened numbers. The laptop never runs that code;
+   its viewBox is the authored one, and the phone build's ledger puts the
+   authored one back on the way out.
+
+   The frame is 470 × 606 at the desktop's unit scale: 606 is the stage box
+   on a 390 × 780 phone (390 × 503 CSS px under the 229px rail, measured) at
+   470 units across, so there the svg fills its box edge to edge. At zoom z
+   the frame shows 470/z × 606/z world units about its centre (235, 303):
+     · visible world = fx ± 235/z by fy ± 303/z
+     · the central 70% band (frame x 70.5…399.5) = fx ± 164.5/z
+     · 12u type renders at 9.96·z CSS px, so z ≥ 0.955 reads at 9.5px.
+
+   The captions and the closing statement are frame furniture, not world:
+   the phone build pins them to the frame's top band at their authored size
+   (Turn's glass), by giving their two layers the inverse of the camera. So
+   every key that is on screen while one of them is up keeps the world under
+   that band empty — caption 1 needs frame y 0…94, caption 2 0…68, the
+   closing statement 0…118.
+
+   The beats sit in different corners of the drawing and nothing in the
+   laptop's film moves between them, so every key here is ADDED (the laptop
+   has no camera keys whose timings could be kept). The STILL_VIEW windows
+   above were the map; each key says what it frames and why. */
+const PHONE_FRAME_W = 470;
+const PHONE_FRAME_H = 606;
+const PHONE_CAM_CX = PHONE_FRAME_W / 2;
+const PHONE_CAM_CY = PHONE_FRAME_H / 2;
+/** A camera key, plus the ease the move runs on. Every key moves on the
+ *  house camera curve except the one that rides along with a packet, which
+ *  takes the packet's own ease so the two travel as one. */
+interface AgtCamKey extends CamKey {
+  ease?: string;
+}
+/** The opening assembly, whole: the wire down from scene 3 (x 406), the
+ *  chassis and its label (190…430), the road out and the phone (to 1044).
+ *  617 ± 452 covers x 165…1069 and 290 ± 583 the whole height, so the
+ *  drawing sits at frame y 152…482. Wide on purpose (rule 4): nothing in it
+ *  is read until the reply drops in. */
+const CAM_PHONE_START = { z: 0.52, fx: 617, fy: 290 };
+const CAM_PHONE: readonly AgtCamKey[] = [
+  /* B1 — the pickup. Pushes in as the job stamp and the reply's dot appear,
+     done while the dot is still falling: 310 ± 181 covers x 129…491 and
+     234 ± 233 covers y 1…467 — the wire from the frame's top edge, the stamp
+     (192…382), both label lines (190…391) and the whole chassis (190…430,
+     to y 376). The dot falls at x 406, frame x 126 → 360 through the move.
+     The phone and the card column are clearly out. */
+  { at: 8.0, dur: 2.4, z: 1.3, fx: 310, fy: 234 },
+  /* B2 — the lookup, panning WITH trace 1 as it draws out of the wall.
+     STILL_VIEW's own window: 618 ± 178 covers x 440…796, so the chassis wall
+     (430) is clearly out — a 12u sliver of a 240u box reads as damage, a
+     trace crossing the edge reads as a wire — and the phone (816) too. 190 ±
+     230 covers y −40…420: both cards, and under caption 1's band (frame y
+     0…94 = world −40…32) there is nothing at all. */
+  { at: 15.2, dur: 1.6, z: 1.32, fx: 618, fy: 190 },
+  /* B3 — the guarded action, the moment the grounded aside hands the stage
+     back. 632 ± 177 covers x 455…809 (the phone's wall at 816 clearly out)
+     and 540 ± 228 covers y 312…768: the annotation (436), card 3, the stem
+     and the approval card (to 600), frame y 165…383, under caption 2's band.
+     The band (world y 312…363) had to be EMPTY, which is what fixes both numbers:
+     the top sits under the spine (306) and the left edge sits where trace 3
+     has already dropped below the band (it is at y 368 by x 455). */
+  { at: 40.5, dur: 1.4, z: 1.33, fx: 632, fy: 540 },
+  /* B4 — the departure, as the guarded footnote hands the stage back:
+     275 ± 235 covers x 40…510, the whole chassis with the brain the answer
+     leaves from (frame x 366), and the card column (518) clearly out. */
+  { at: 59.6, dur: 1.3, z: 1.0, fx: 275, fy: 306 },
+  /* B4 — the answer's flight, ridden on the dot's own ease and window, so
+     the dot runs frame x 366 → 266 and never nears the band's edges. It
+     lands on the widest frame that keeps everything whole: 781 ± 265.5
+     covers x 515.5…1046.5, the card column (518…764), the receipt pair
+     (572…806) and the phone (816…1044); 290 ± 342 covers y −52…632, card 1
+     at frame y 131 under the closing statement's band and the approval
+     card's floor at 577. The receipts sit BETWEEN the cards and the phone's
+     wall, so any closer frame slices one of them (tasks/todo.md). */
+  { at: 61.0, dur: 5.2, z: 0.885, fx: 781, fy: 290, ease: "power1.inOut" },
+  /* The ending, eased out a step as the receipts leave and the dispenser
+     opens: 796.5 ± 286.6 covers x 510…1083 (the card column, the phone, the
+     ticket and the whole of "click here", which ends at 1079) and 300 ± 370
+     covers y −70…670, the ticket's foot (628) at frame y 572 and card 1
+     still under the band. The laptop ends on the whole composition; this is
+     its right two thirds, with the closing statement over it in the band —
+     the whole composition at phone width puts the ticket at 47 × 31 px and
+     "click here" at 7px (tasks/todo.md). */
+  { at: 73.0, dur: 1.4, z: 0.82, fx: 796.5, fy: 300 },
+];
+/** Where the glass and the closing statement go in the portrait frame. Both
+ *  are authored on the drawing's left margin (x 40); the phone moves each
+ *  layer whole so it starts at frame x 24 in the top band, at authored size.
+ *  Caption rules (y 424) land on y 28; the closing statement's channel marks
+ *  (glyph tops at 434.7) land on 18.7, so its words end at 113. Widest line:
+ *  the channel row, 350u, to frame x 374. */
+const PHONE_GLASS_DX = 24 - CAP_X;
+const PHONE_GLASS_DY = 28 - CAP_RULE_Y;
+const PHONE_CLOSE_DX = 24 - CAP_X;
+const PHONE_CLOSE_DY = -416;
+
+/* ── The checklist, laid flat (the phone's rail) ────────────────────────────
+   On a phone the rail sits above the drawing, and the laptop's checklist is
+   240px tall: under its masthead it left a 360 × 640 phone a 241px stage.
+   Turn's precedent, for furniture too tall to stand in a phone's rail: lay
+   it sideways, never remove it, never shrink it. Here each row's evidence
+   moves from under its word to beside it, on the word's own baseline, in a
+   column of its own — same five boxes, ticks, words, evidence lines, rules,
+   type sizes and tweens. 312 wide fits a 360 phone's rail (360 − 2 × 24),
+   and the column is 146 tall instead of 240. */
+const Q_FLAT_W = 312;
+const Q_FLAT_PITCH = 28;
+const Q_FLAT_BASE_DY = 11;
+const Q_FLAT_RULE_DY = 20;
+const Q_FLAT_EVID_X = 130;
+const Q_FLAT_H = Q_Y0 + (QUALITIES.length - 1) * Q_FLAT_PITCH + Q_FLAT_RULE_DY + 2;
+
+/* ── The asides' fans, re-hung for the phone ────────────────────────────────
+   On the laptop each fan leaves its row to the right and its labels run out
+   over the dimmed stage, to x 573 of the checklist. A phone's rail is 312
+   wide, so they would run off the screen. On a phone the dimmed stage is
+   BELOW the list, so that is where the labels go: stacked under the list,
+   joined to their row by a stem in the left margin (clear of every box and
+   rule) that branches into each label in turn — the same curves, drawn in
+   the same order at the same moments. */
+const FAN_STEM_X = -8;
+const FAN_CORNER = 4;
+const FAN_TIP_X = 12;
+const FAN_LABEL_X = 18;
+const FAN_Y0 = 170;
+const FAN_PITCH = 24;
+/** The guarded footnote's second line, under its first — the laptop's 18. */
+const FAN_GUA_LINE = 18;
+
+/** The ticket's tap target. The drawn ticket ends the scene ~108 × 71u; on a
+ *  360 × 640 phone that is 52 × 34 CSS px, under the 40px a finger needs. An
+ *  invisible rect over it, 156 × 120u (75 × 58px there), carries the tap. */
+const TKT_HIT = { x: 912, y: 536, w: 156, h: 120 };
+
 const COLOR = {
   green: "#3dd68c",
   greenDim: "#2ba36c",
@@ -896,7 +1036,11 @@ export function createAgentsScene(): AgentsScene {
    *  decision anyway. */
   const CAM_MARGIN = 20;
   let camPose: { s: number; x: number; y: number } | null = null;
+  /** True only while the phone build is live; its cleanup puts it back. The
+   *  laptop's code paths never see it set. */
+  let phoneCut = false;
   const pose = () => {
+    if (!camPose && phoneCut) camPose = phonePose();
     if (!camPose) {
       const c = cam.getBoundingClientRect();
       const ttl = title.getBoundingClientRect();
@@ -909,6 +1053,28 @@ export function createAgentsScene(): AgentsScene {
     }
     return camPose;
   };
+  /** The same close-up, measured for the phone's layout. The block it frames
+   *  is the masthead, the flat list AND the fan labels hung under it (the
+   *  checklist's own box no longer contains them), scaled about the camera's
+   *  top-left corner, where the rail already sits. On a phone the block is
+   *  already about as wide as the screen at real pixels, so this lands near
+   *  1 — never under it: a close-up that shrank its subject would not be
+   *  one. Measured once, camera home, exactly like the laptop's. */
+  function phonePose(): { s: number; x: number; y: number } {
+    const c = cam.getBoundingClientRect();
+    let right = checklist.getBoundingClientRect().right;
+    let bottom = checklist.getBoundingClientRect().bottom;
+    for (const el of [...memLabels, ...grdLabels, guaLabel]) {
+      const r = el.getBoundingClientRect();
+      right = Math.max(right, r.right);
+      bottom = Math.max(bottom, r.bottom);
+    }
+    const s = Math.max(
+      1,
+      Math.min(MEM_SCALE, c.width / (right - c.left), (c.height - 2 * CAM_MARGIN) / (bottom - c.top)),
+    );
+    return { s, x: 0, y: 0 };
+  }
   const camS = () => pose().s;
   const camX = () => pose().x;
   const camY = () => pose().y;
@@ -974,6 +1140,8 @@ export function createAgentsScene(): AgentsScene {
   const tktTilt = q<SVGGElement>(svg, ".agt-tkt-tilt");
   const tktFibers = q<SVGPathElement>(svg, "#agt-tkt-fibers");
   const tktRemnant = q<SVGPathElement>(svg, "#agt-tkt-remnant");
+  const tkt = q<SVGGElement>(svg, "#agt-tkt");
+  const closing = q<SVGGElement>(svg, "#agt-closing");
 
   const glass = q<SVGGElement>(svg, "#agt-glass");
   const caps = [1, 2].map((i) => {
@@ -1543,6 +1711,48 @@ export function createAgentsScene(): AgentsScene {
   const lastCap = CAPS[CAPS.length - 1]!;
   if (lastCap.out + Math.max(CAP_TEXT_OUT, CAP_RULE_OUT + 0.2) > HOLD_FROM) {
     throw new Error("[agents] the last caption is still leaving inside the held ending");
+  }
+
+  /* ── the phone cut's own numbers ────────────────────────────────────────
+     Constants only, so these hold or fail identically at every width. The
+     camera's keys run in order and never overlap (two moves at once would be
+     one move nobody authored), and the last one lands before the held
+     ending's still frame. */
+  for (const [i, k] of CAM_PHONE.entries()) {
+    const prev = CAM_PHONE[i - 1];
+    if (k.z <= 0 || k.dur <= 0) throw new Error(`[agents] phone camera key ${i + 1} is not a move`);
+    if (prev && k.at < prev.at + prev.dur) {
+      throw new Error(`[agents] phone camera key ${i + 1} starts before key ${i} has landed`);
+    }
+    if (k.at + k.dur > TL_END - 2) {
+      throw new Error(`[agents] phone camera key ${i + 1} is still moving in the held ending`);
+    }
+  }
+  /* The ride along with the answer has to BE the answer's flight, or the dot
+     drifts across the frame instead of riding in it. */
+  if (!CAM_PHONE.some((k) => k.at === B4_FLY && k.dur === B4_FLY_DUR && k.ease === "power1.inOut")) {
+    throw new Error("[agents] the phone camera no longer rides the answer's flight");
+  }
+  /* The flat checklist: every word clear of the evidence column, every
+     evidence line inside the column's own width. */
+  for (const qy of QUALITIES) {
+    if (Q_TEXT_X + monoWidth(qy.word, Q_WORD_SIZE) + 6 > Q_FLAT_EVID_X) {
+      throw new Error(`[agents] the flat checklist's word "${qy.word}" runs into its evidence`);
+    }
+    if (Q_FLAT_EVID_X + monoWidth(qy.evidence, Q_EVID_SIZE) > Q_FLAT_W) {
+      throw new Error(`[agents] the flat checklist's evidence "${qy.evidence}" runs off its rail`);
+    }
+  }
+  if (Q_FLAT_PITCH < Q_FLAT_RULE_DY + 6) {
+    throw new Error("[agents] two flat checklist rows sit on each other's rule");
+  }
+  /* The re-hung fan labels (11.5px, .agt-mem-label) have to stay on a 360
+     phone's screen: the rail is Q_FLAT_W wide and the page gutter beyond it
+     is 24px, so 8px short of the glass is the floor. */
+  for (const t of [...memLabels, ...grdLabels, ...Array.from(guaLabel.querySelectorAll("text"))]) {
+    if (FAN_LABEL_X + monoWidth(t.textContent ?? "", 11.5) > Q_FLAT_W + 24 - 8) {
+      throw new Error(`[agents] a phone fan label runs off a 360 phone: ${t.textContent}`);
+    }
   }
 
   /* ════════════════════════════════════════════════════════════════════════
@@ -2306,8 +2516,128 @@ export function createAgentsScene(): AgentsScene {
      THE SCRUB
      ════════════════════════════════════════════════════════════════════════ */
 
-  function buildScrub(): void {
+  /* ── the phone's camera ─────────────────────────────────────────────────
+     Three numbers, tweened as a plain object by the phone build only and
+     written out as the stage svg's viewBox (see CAM_PHONE). The glass and
+     the closing statement get the inverse, so they stay in the frame's top
+     band at their authored size while the world moves under them. */
+  const camState = { z: CAM_PHONE_START.z, fx: CAM_PHONE_START.fx, fy: CAM_PHONE_START.fy };
+  function applyCam(): void {
+    const { z, fx, fy } = camState;
+    const vx = fx - PHONE_CAM_CX / z;
+    const vy = fy - PHONE_CAM_CY / z;
+    svg.setAttribute(
+      "viewBox",
+      `${vx.toFixed(3)} ${vy.toFixed(3)} ${(PHONE_FRAME_W / z).toFixed(3)} ${(PHONE_FRAME_H / z).toFixed(3)}`,
+    );
+    const k = (1 / z).toFixed(5);
+    glass.setAttribute(
+      "transform",
+      `translate(${(vx + PHONE_GLASS_DX / z).toFixed(3)} ${(vy + PHONE_GLASS_DY / z).toFixed(3)}) scale(${k})`,
+    );
+    closing.setAttribute(
+      "transform",
+      `translate(${(vx + PHONE_CLOSE_DX / z).toFixed(3)} ${(vy + PHONE_CLOSE_DY / z).toFixed(3)}) scale(${k})`,
+    );
+  }
+
+  /** The phone's rail and fans: the checklist laid flat (Q_FLAT_*) and the
+   *  three asides' fans re-hung under it (FAN_*). Every write is an attribute
+   *  through the ledger, before restState, so each drawSVG rest measures the
+   *  phone's path and not the laptop's. */
+  function layPhoneRail(ledger: ReturnType<typeof domLedger>): void {
+    ledger.attr(checklist, "viewBox", `0 0 ${Q_FLAT_W} ${Q_FLAT_H}`);
+    const ruleEls = Array.from(rulesG.querySelectorAll("path"));
+    ruleEls.forEach((el, i) => {
+      const y = i === 0 ? Q_RULE_TOP : Q_Y0 + (i - 1) * Q_FLAT_PITCH + Q_FLAT_RULE_DY;
+      ledger.attr(el, "d", `M 0 ${y} L ${Q_FLAT_W} ${y}`);
+    });
+    rows.forEach((r, i) => {
+      const y = Q_Y0 + i * Q_FLAT_PITCH;
+      ledger.attr(r.box, "y", String(y + 0.5));
+      ledger.attr(r.tick, "d", tickPath(Q_X, y + 0.5));
+      ledger.attr(r.word, "y", (y + Q_FLAT_BASE_DY).toFixed(2));
+      ledger.attr(r.evidence, "x", String(Q_FLAT_EVID_X));
+      ledger.attr(r.evidence, "y", (y + Q_FLAT_BASE_DY).toFixed(2));
+    });
+    /* A stem out of the row's box, down the margin, and into label j. The
+       label's optical middle is 4u over its baseline (11.5px mono caps). */
+    const branch = (row: number, j: number): string => {
+      const r = Q_Y0 + row * Q_FLAT_PITCH + 0.5 + Q_BOX / 2;
+      const m = FAN_Y0 + j * FAN_PITCH - 4;
+      const s = FAN_STEM_X;
+      const c = FAN_CORNER;
+      return `M 0 ${r} H ${s + c} Q ${s} ${r} ${s} ${r + c} V ${m - c} Q ${s} ${m} ${s + c} ${m} H ${FAN_TIP_X}`;
+    };
+    const hang = (curves: SVGPathElement[], labels: SVGTextElement[], row: number): void => {
+      curves.forEach((el, j) => ledger.attr(el, "d", branch(row, j)));
+      labels.forEach((el, j) => {
+        ledger.attr(el, "x", String(FAN_LABEL_X));
+        ledger.attr(el, "y", String(FAN_Y0 + j * FAN_PITCH));
+      });
+    };
+    hang(memCurves, memLabels, 1);
+    hang(grdCurves, grdLabels, 2);
+    ledger.attr(guaCurve, "d", branch(3, 0));
+    Array.from(guaLabel.querySelectorAll("text")).forEach((el, j) => {
+      ledger.attr(el, "x", String(FAN_LABEL_X));
+      ledger.attr(el, "y", String(FAN_Y0 + j * FAN_GUA_LINE));
+    });
+  }
+
+  /* `cut` is absent on the laptop, and the laptop's build is exactly what it
+     was: every phone-only write sits behind it and is undone by the ledger
+     returned from here, which gsap.matchMedia runs on the way out. */
+  function buildScrub(cut?: "close"): (() => void) | undefined {
+    const ledger = cut ? domLedger() : null;
+    let ticketOff: (() => void) | undefined;
+    if (ledger) {
+      phoneCut = true;
+      /* The close-up is measured for whichever layout is live; a pose cached
+         by a laptop build is the laptop's. */
+      camPose = null;
+      /* The CSS's hook for the one-column pin, the flat list and the portrait
+         stage. The two frame layers' transforms are in the ledger too:
+         applyCam rewrites them every frame. */
+      ledger.attr(pin, "data-phone-view", cut!);
+      ledger.attr(svg, "viewBox", svg.getAttribute("viewBox") ?? STILL_WHOLE);
+      ledger.attr(glass, "transform", glass.getAttribute("transform") ?? "");
+      ledger.attr(closing, "transform", closing.getAttribute("transform") ?? "");
+      ledger.prop(pin, "--phone-frame-w", String(PHONE_FRAME_W));
+      ledger.prop(pin, "--phone-frame-h", String(PHONE_FRAME_H));
+      layPhoneRail(ledger);
+      /* The ticket's tap target, over the paper and outside the dispenser's
+         clip (a clip clips hit-testing too). It only answers once the ticket
+         is out, and it hands the tap to the paper, so a tap and a click run
+         the one tear (wireTicket). */
+      const hit = doc.createElementNS(SVG_NS, "rect");
+      hit.setAttribute("class", "agt-tkt-hit");
+      hit.setAttribute("x", String(TKT_HIT.x));
+      hit.setAttribute("y", String(TKT_HIT.y));
+      hit.setAttribute("width", String(TKT_HIT.w));
+      hit.setAttribute("height", String(TKT_HIT.h));
+      hit.addEventListener("click", () => {
+        if (Number(gsap.getProperty(tktFeed, "y")) > -2) {
+          tktPaper.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        }
+      });
+      ledger.node(tkt, hit);
+      /* A finger has no hover, so the laptop's pointer context never wires
+         the paper on a phone: this build does, with the tap path only. Where
+         a fine pointer IS present (a narrow laptop window) that context
+         already has, and wiring twice would tear twice. */
+      if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+        ticketOff = wireTicket(true);
+      }
+    }
+
     restState();
+    if (ledger) {
+      camState.z = CAM_PHONE_START.z;
+      camState.fx = CAM_PHONE_START.fx;
+      camState.fy = CAM_PHONE_START.fy;
+      applyCam();
+    }
 
     /* The scene materialises on the way in, on its own trigger — the pinned
        timeline does not start until the section is already at the top. */
@@ -2340,6 +2670,9 @@ export function createAgentsScene(): AgentsScene {
 
     const tl = gsap.timeline({
       defaults: { ease: "none" },
+      /* The phone's camera is painted from its three numbers; the laptop
+         timeline has no camera and no onUpdate, exactly as before. */
+      ...(ledger ? { onUpdate: applyCam } : {}),
       scrollTrigger: {
         trigger: section,
         start: "top top",
@@ -2734,6 +3067,21 @@ export function createAgentsScene(): AgentsScene {
     draw(clickArrow, 76.8, 0.7);
     draw(clickHead, 77.5, 0.2);
 
+    /* THE PHONE'S CAMERA, key by key (CAM_PHONE). Explicit at both ends, so
+       a reverse scrub flies the same line back. */
+    if (ledger) {
+      let prev: { z: number; fx: number; fy: number } = CAM_PHONE_START;
+      for (const k of CAM_PHONE) {
+        ft(
+          camState,
+          { z: prev.z, fx: prev.fx, fy: prev.fy },
+          { z: k.z, fx: k.fx, fy: k.fy, duration: k.dur, ease: k.ease ?? "power2.inOut" },
+          k.at,
+        );
+        prev = k;
+      }
+    }
+
     /* AND THE HELD ENDING, AS A LENGTH.
        A gsap timeline is exactly as long as its last tween, and ScrollTrigger
        maps the whole pin onto that length — so a scene whose last build
@@ -2759,6 +3107,15 @@ export function createAgentsScene(): AgentsScene {
       throw new Error("[agents] there is no still frame left at the end of the scene");
     }
     tl.to({}, { duration: TL_END - built, ease: "none" }, built);
+
+    if (!ledger) return undefined;
+    return () => {
+      ticketOff?.();
+      ledger.restore();
+      phoneCut = false;
+      /* A pose measured on the phone's layout is the phone's. */
+      camPose = null;
+    };
   }
 
   /* ════════════════════════════════════════════════════════════════════════
@@ -2778,7 +3135,11 @@ export function createAgentsScene(): AgentsScene {
      pointer-owned, layered on transforms the scrub never touches
      (#agt-tkt-paper is inside the scrub's feed group but the scrub only
      moves the group). */
-  function wireTicket(): void {
+  /* `touch` is the phone build's call: no hover lift (a finger has no hover;
+     a tap would fire the lift and the tear together), and the listeners come
+     off again when the phone build is reverted. The laptop's pointer context
+     calls it bare, exactly as before. */
+  function wireTicket(touch = false): (() => void) | undefined {
     /* The fibres draw in BEHIND the tear front, left to right, in the same
        sweep the perforation gives -- not a fade, a propagation. */
     const tearFibersIn = (): void => {
@@ -2806,13 +3167,15 @@ export function createAgentsScene(): AgentsScene {
     window.addEventListener("wheel", killGlide, { passive: true });
     window.addEventListener("touchmove", killGlide, { passive: true });
 
-    tktPaper.addEventListener("mouseenter", () => {
-      gsap.to(tktPaper, { y: 3, duration: 0.22, ease: "power2.out" });
-    });
-    tktPaper.addEventListener("mouseleave", () => {
-      gsap.to(tktPaper, { y: 0, duration: 0.3, ease: "power2.out" });
-    });
-    tktPaper.addEventListener("click", () => {
+    if (!touch) {
+      tktPaper.addEventListener("mouseenter", () => {
+        gsap.to(tktPaper, { y: 3, duration: 0.22, ease: "power2.out" });
+      });
+      tktPaper.addEventListener("mouseleave", () => {
+        gsap.to(tktPaper, { y: 0, duration: 0.3, ease: "power2.out" });
+      });
+    }
+    const tear = (): void => {
       /* THE TEAR, FOR REAL (user catch: the first draft animated the fall
          INSIDE the dispenser's clip aperture, so the mask that makes the
          feed-out work swallowed the tear whole -- invisible by
@@ -2835,6 +3198,24 @@ export function createAgentsScene(): AgentsScene {
       fall.setAttribute("viewBox", "920 544 144 96");
       fall.setAttribute("aria-hidden", "true");
       fall.style.cssText = `position:fixed;left:${box.left - 8}px;top:${box.top - 8}px;width:${box.width + 16}px;height:${box.height + 16}px;overflow:visible;pointer-events:none;z-index:60;`;
+      if (phoneCut) {
+        /* The fixed 8px pads above size the overlay right only near the
+           laptop's scale; at a phone's 0.4–0.7 px per unit the clone would
+           land visibly bigger and off the paper it replaces. The phone takes
+           the overlay straight from the stage's own matrix instead: the
+           clone's viewBox, mapped exactly where the stage maps it, plus the
+           feed's current offset. Its strokes keep the stage's non-scaling
+           hairlines through the attribute the phone CSS keys on. */
+        const m = svg.getScreenCTM();
+        if (m) {
+          const feedY = Number(gsap.getProperty(tktFeed, "y")) || 0;
+          fall.style.left = `${m.e + 920 * m.a}px`;
+          fall.style.top = `${m.f + (544 + feedY) * m.d}px`;
+          fall.style.width = `${144 * m.a}px`;
+          fall.style.height = `${96 * m.d}px`;
+        }
+        fall.setAttribute("data-phone-view", "close");
+      }
       const cloneRoot = tktTilt.cloneNode(true) as SVGGElement;
       fall.appendChild(cloneRoot);
       /* THE STUB'S TORN EDGE (user catch: only the machine's half was
@@ -2965,7 +3346,11 @@ export function createAgentsScene(): AgentsScene {
          proof, because proof was the next scene. It is not any more — THE
          EDIT is 05 and proof is 06 — so the ticket points at what it is
          printed with, and the number on it (Nº 05) is unchanged. */
-      const nextPin = doc.querySelector<HTMLElement>("#edt-pin");
+      let nextPin = doc.querySelector<HTMLElement>("#edt-pin");
+      /* On a phone the edit scene is still cards: its pin is hidden and
+         measures 0, which would glide nowhere. Its section is where it
+         starts. */
+      if (phoneCut && nextPin?.hidden) nextPin = doc.querySelector<HTMLElement>("#scene-edit");
       if (nextPin) {
         const target = window.scrollY + nextPin.getBoundingClientRect().top;
         gliding = gsap.to(window, {
@@ -2982,7 +3367,16 @@ export function createAgentsScene(): AgentsScene {
           },
         });
       }
-    });
+    };
+    tktPaper.addEventListener("click", tear);
+
+    if (!touch) return undefined;
+    return () => {
+      killGlide();
+      window.removeEventListener("wheel", killGlide);
+      window.removeEventListener("touchmove", killGlide);
+      tktPaper.removeEventListener("click", tear);
+    };
   }
 
   const mm = gsap.matchMedia();
@@ -3003,9 +3397,10 @@ export function createAgentsScene(): AgentsScene {
     wireTicket(),
   );
 
-  mm.add("(max-width: 767.98px) and (prefers-reduced-motion: no-preference)", () =>
-    buildStill(false),
-  );
+  /* A phone gets the scene itself now, in the close cut, not the still cards
+     (tasks/phone-cut-spec.md). Same query string the still used, so the two
+     can never both run. */
+  mm.add(PHONE_MOTION, () => buildScrub("close"));
 
   mm.add("(prefers-reduced-motion: reduce)", () => buildStill(true));
 

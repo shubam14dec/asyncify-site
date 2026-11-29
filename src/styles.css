@@ -3247,6 +3247,70 @@ html {
   }
 }
 
+/* ── the phone pin (scene 4's close cut) ─────────────────────────────────────
+   Turn's and Engine's anatomy: one column, the rail above, the stage under
+   it, 100svh. The grid lives on the camera here, so that is what turns into
+   one column. Keyed on the attribute only agents.ts's phone build writes
+   (through its ledger), so neither the laptop nor a still clone can match. */
+@media (max-width: 767.98px) {
+  #agt-pin[data-phone-view] {
+    height: 100svh;
+    padding: max(16px, env(safe-area-inset-top)) var(--page-pad) max(16px, env(safe-area-inset-bottom));
+  }
+
+  #agt-pin[data-phone-view] .agt-cam {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  /* The checklist laid flat (Q_FLAT_* in agents.ts): its viewBox width, so it
+     still renders at scale 1 and its type is real pixels. */
+  #agt-pin[data-phone-view] .agt-checklist {
+    width: 312px;
+  }
+
+  /* The stage takes every pixel under the rail and the full screen width;
+     the svg is the largest box of the frame's proportions that fits. */
+  #agt-pin[data-phone-view] .agt-stage {
+    margin-inline: calc(-1 * var(--page-pad));
+    container-type: size;
+  }
+
+  #agt-pin[data-phone-view] .agt-svg {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+
+  @supports (width: 1cqw) {
+    #agt-pin[data-phone-view] .agt-svg {
+      width: min(100cqw, 100cqh * var(--phone-frame-w) / var(--phone-frame-h));
+      height: min(100cqh, 100cqw * var(--phone-frame-h) / var(--phone-frame-w));
+    }
+  }
+
+  /* The ticket's tap target: invisible, over the paper, and the only thing
+     a finger needs to find. */
+  #agt-pin[data-phone-view] .agt-tkt-hit {
+    fill: none;
+    pointer-events: all;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The dispenser, the ticket and the "click here" arrow are drawn at 0.75–
+     1.25u with strokes that scale, and vector-effect does not inherit. At a
+     phone's 0.4–0.7 px per unit that is a fade, not a line. The torn stub's
+     overlay (agents.ts marks it) carries the same hairline down. */
+  #agt-pin[data-phone-view] .agt-tkt *,
+  #agt-pin[data-phone-view] .agt-clickme-g *,
+  svg[data-phone-view] .agt-tkt-tilt * {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
 /* ── the still state (< 768px, and prefers-reduced-motion) ───────────────
    Shares the page's still-card primitives with scenes 2 and 3 (.eng-card,
    .eng-kicker, .eng-caption, .eng-still-lede, .trn-card-figure,

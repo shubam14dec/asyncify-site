@@ -69,12 +69,19 @@ export function phoneView(): PhoneView {
 export interface DomLedger {
   attr(el: Element, name: string, value: string): void;
   prop(el: HTMLElement | SVGElement, name: string, value: string): void;
+  /** Appends a node only a phone build has (a tap target the drawing is too
+   *  small to be on its own) and takes it out again on restore. */
+  node(parent: ParentNode, child: ChildNode): void;
   restore(): void;
 }
 
 export function domLedger(): DomLedger {
   const undo: (() => void)[] = [];
   return {
+    node(parent, child) {
+      parent.append(child);
+      undo.push(() => child.remove());
+    },
     attr(el, name, value) {
       const prev = el.getAttribute(name);
       el.setAttribute(name, value);

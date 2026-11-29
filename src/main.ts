@@ -361,7 +361,7 @@ const reservePins = window.matchMedia(
    shares: the rest still build as stills there, which add no spacer, and a
    reserved share nobody pays back is a page that ends in empty canvas.
    Each scene's phone pass flips its own entry, nothing else. */
-const PHONE_PINS = [true, true, false, false, false];
+const PHONE_PINS = [true, true, true, false, false];
 const reservePhonePins = !reservePins && window.matchMedia(PHONE_MOTION).matches;
 /* The share each builder pays back: exactly what was reserved for it, so a
    phone never pays back a share it did not reserve. At 768px and up this IS
