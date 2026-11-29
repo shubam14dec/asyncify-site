@@ -831,73 +831,101 @@ const STILL_VIEW = [
    the phone build pins them to the frame's top band at their authored size
    (Turn's glass), by giving their two layers the inverse of the camera. So
    every key that is on screen while one of them is up keeps the world under
-   that band empty — caption 1 needs frame y 0…94, caption 2 0…68, the
-   closing statement 0…118.
+   that band bare — caption 1 needs frame y 0…94, caption 2 0…68, the
+   closing statement 0…118 (PHONE_BAND_*, asserted at boot). Across x the
+   band runs frame x 24…376; a plain wire may pass under it, a box may not.
 
-   The beats sit in different corners of the drawing and nothing in the
-   laptop's film moves between them, so every key here is ADDED (the laptop
-   has no camera keys whose timings could be kept). The STILL_VIEW windows
-   above were the map; each key says what it frames and why. */
+   THE BRAIN IS THE HUB (the owner's phone test, 2026-11-30: "you are showing
+   one thing … but you aren't showing that previous connected thing"). Every
+   trace in this scene leaves the chassis's right wall beside the brain, and
+   the answer leaves the brain itself, so from the first trace to the
+   answer's departure every resting frame holds the brain AND the card
+   column the traces reach (asserted at boot). The frame's left edge cuts the
+   chassis to do it: the rows are dimmed scenery by then, and a partly
+   visible source beats an absent one (tasks/phone-cut-spec.md, R5 and R6).
+   Between beats the camera travels — along trace 1 out of the wall, down the
+   approval stem, along the spine with the answer — so each resting frame
+   shares the brain, a card or the phone with the one before.
+
+   The three rail asides dim this stage to a silhouette while the rail
+   zooms. No key moves inside one, so the reader comes back to exactly the
+   frame they left (asserted). Every key here is ADDED: the laptop films the
+   composition whole and has no camera keys whose timings could be kept. */
 const PHONE_FRAME_W = 470;
 const PHONE_FRAME_H = 606;
 const PHONE_CAM_CX = PHONE_FRAME_W / 2;
 const PHONE_CAM_CY = PHONE_FRAME_H / 2;
+/** How deep, in frame units, each layer pinned over the top of the frame
+ *  reaches: caption 1 (two lines), caption 2 (one), the closing statement
+ *  (marks, rule, two lines). The world under them must be bare. */
+const PHONE_BAND_CAPS: readonly number[] = [94, 68];
+const PHONE_BAND_CLOSE = 118;
 /** A camera key, plus the ease the move runs on. Every key moves on the
- *  house camera curve except the one that rides along with a packet, which
- *  takes the packet's own ease so the two travel as one. */
+ *  house camera curve except the ones that ride a mover (a trace drawing, a
+ *  packet), which take that mover's own ease so the two travel as one. */
 interface AgtCamKey extends CamKey {
   ease?: string;
 }
-/** The opening assembly, whole: the wire down from scene 3 (x 406), the
- *  chassis and its label (190…430), the road out and the phone (to 1044).
- *  617 ± 452 covers x 165…1069 and 290 ± 583 the whole height, so the
- *  drawing sits at frame y 152…482. Wide on purpose (rule 4): nothing in it
- *  is read until the reply drops in. */
-const CAM_PHONE_START = { z: 0.52, fx: 617, fy: 290 };
+/** The opening, at reading zoom on where the story starts: the wire coming
+ *  down from scene 3 and the machine it lands in. 318 ± 168 covers x
+ *  150…486 and 216.4 ± 216.4 covers y 0…433 — the wire from the frame's top
+ *  edge (frame x 358), the job stamp (192…382), both label lines (190…391),
+ *  the whole chassis (190…430, frame x 56…393, to frame y 526) and its
+ *  brain. The reply's dot falls down that wire at frame x 358 (inside the
+ *  central band) and lands on the brain. The road out leaves by the right
+ *  edge toward a phone this frame does not show; the reader meets it when
+ *  the answer travels that road. 12u type at 13.9px. */
+const CAM_PHONE_START = { z: 1.4, fx: 318, fy: 216.4 };
 const CAM_PHONE: readonly AgtCamKey[] = [
-  /* B1 — the pickup. Pushes in as the job stamp and the reply's dot appear,
-     done while the dot is still falling: 310 ± 181 covers x 129…491 and
-     234 ± 233 covers y 1…467 — the wire from the frame's top edge, the stamp
-     (192…382), both label lines (190…391) and the whole chassis (190…430,
-     to y 376). The dot falls at x 406, frame x 126 → 360 through the move.
-     The phone and the card column are clearly out. */
-  { at: 8.0, dur: 2.4, z: 1.3, fx: 310, fy: 234 },
-  /* B2 — the lookup, panning WITH trace 1 as it draws out of the wall.
-     STILL_VIEW's own window: 618 ± 178 covers x 440…796, so the chassis wall
-     (430) is clearly out — a 12u sliver of a 240u box reads as damage, a
-     trace crossing the edge reads as a wire — and the phone (816) too. 190 ±
-     230 covers y −40…420: both cards, and under caption 1's band (frame y
-     0…94 = world −40…32) there is nothing at all. */
-  { at: 15.2, dur: 1.6, z: 1.32, fx: 618, fy: 190 },
-  /* B3 — the guarded action, the moment the grounded aside hands the stage
-     back. 632 ± 177 covers x 455…809 (the phone's wall at 816 clearly out)
-     and 540 ± 228 covers y 312…768: the annotation (436), card 3, the stem
-     and the approval card (to 600), frame y 165…383, under caption 2's band.
-     The band (world y 312…363) had to be EMPTY, which is what fixes both numbers:
-     the top sits under the spine (306) and the left edge sits where trace 3
-     has already dropped below the band (it is at y 368 by x 455). */
-  { at: 40.5, dur: 1.4, z: 1.33, fx: 632, fy: 540 },
-  /* B4 — the departure, as the guarded footnote hands the stage back:
-     275 ± 235 covers x 40…510, the whole chassis with the brain the answer
-     leaves from (frame x 366), and the card column (518) clearly out. */
-  { at: 59.6, dur: 1.3, z: 1.0, fx: 275, fy: 306 },
-  /* B4 — the answer's flight, ridden on the dot's own ease and window, so
-     the dot runs frame x 366 → 266 and never nears the band's edges. It
-     lands on the widest frame that keeps everything whole: 781 ± 265.5
-     covers x 515.5…1046.5, the card column (518…764), the receipt pair
-     (572…806) and the phone (816…1044); 290 ± 342 covers y −52…632, card 1
-     at frame y 131 under the closing statement's band and the approval
-     card's floor at 577. The receipts sit BETWEEN the cards and the phone's
-     wall, so any closer frame slices one of them (tasks/todo.md). */
-  { at: 61.0, dur: 5.2, z: 0.885, fx: 781, fy: 290, ease: "power1.inOut" },
-  /* The ending, eased out a step as the receipts leave and the dispenser
-     opens: 796.5 ± 286.6 covers x 510…1083 (the card column, the phone, the
-     ticket and the whole of "click here", which ends at 1079) and 300 ± 370
-     covers y −70…670, the ticket's foot (628) at frame y 572 and card 1
-     still under the band. The laptop ends on the whole composition; this is
-     its right two thirds, with the closing statement over it in the band —
-     the whole composition at phone width puts the ticket at 47 × 31 px and
-     "click here" at 7px (tasks/todo.md). */
+  /* B2 — the lookup, ridden out of the wall WITH trace 1 on its own clock
+     and ease (2.0 units, power2.out), so the trace's tip runs frame x
+     392 → 189 and the camera arrives as card 1 draws. 560 ± 213.6 covers x
+     346…774: the brain (392…420, frame x 50…81) and the chassis's right
+     wall (frame x 92), all three trace departures, and the whole card column
+     (518…764, frame x 189…460). 275.5 ± 275.5 covers y 0…551: card 1 at
+     frame y 106 under caption 1's band (world 0…85, where only the wire down
+     from scene 3 runs), card 2 and the spine. This one frame holds both
+     lookups and both of their traces back to the brain, and the stage
+     returns to it from both checklist asides unchanged; 12u type at
+     10.9px. */
+  { at: 15.2, dur: 2.0, z: 1.1, fx: 560, fy: 275.5, ease: "power2.out" },
+  /* B3 — the stop. The moment the grounded aside hands the stage back, the
+     camera tilts down and eases back a step while the policy annotation
+     fades in under card 2 (41.0), and is still before trace 3 draws (42.4).
+     560 ± 226 covers x 334…786: the brain still at frame x 60…89 (centre
+     75), trace 3's whole run from the wall to card 3, the annotation whole
+     (it ends at x 780; the lookup frame's edge, 774, would cut it) and the
+     approval card. 314.35 ± 291.35 covers y 23…606: cards 1 and 2 stay at
+     the top (card 1 at frame y 76, under caption 2's band, world 23…88,
+     which only the wire crosses) and the approval card's floor (600) lands
+     on frame y 600. The annotation, the approval card, the brain and the
+     band cannot all fit at 1.1, hence 1.04 — still reading zoom (11u at
+     9.5px). The whole guarded act draws into this one frame, and the
+     answer's flight starts from it. */
+  { at: 40.4, dur: 1.6, z: 1.04, fx: 560, fy: 314.35 },
+  /* B4 — the answer's flight, ridden on the dot's own ease and window: the
+     camera pans along the spine with it, from the brain (frame x 75) to the
+     phone's wall (frame x 244), the dot never leaving the central band. It
+     lands at reading zoom on the thread and the receipts: 807 ± 243.5
+     covers x 563.5…1050.5, the receipt pair (572…806, the longer line from
+     frame x 8) and the phone (816…1044, frame x 244…464); 274 ± 314 covers
+     y −40…588, the phone's top (100) at frame y 135 and card 1's top at
+     frame y 131, both a clear 13 units under the closing statement's band
+     (world −40…82, bare), and the approval card's yes (to 586) above the
+     floor. The card column is cut at its left: its lines are finished and
+     not what this beat reads (the receipts start at 572, so a frame that
+     kept the cards' lines whole would be medium, z 0.89). */
+  { at: 61.0, dur: 5.2, z: 0.965, fx: 807, fy: 274, ease: "power1.inOut" },
+  /* The ending, eased back a step as the receipts leave and the dispenser
+     opens: 796.5 ± 286.6 covers x 510…1083 (the card column whole, the
+     phone, the ticket and the whole of "click here", which ends at 1079)
+     and 300 ± 369.5 covers y −70…670, the ticket's foot (628) at frame y 572
+     and card 1 at frame y 135, under the band. Medium (R2) because three
+     things must stand together and do not fit at reading zoom: the closing
+     statement's band over the phone's top, the thread, and the ticket under
+     it (that alone forces z ≤ 0.907; keeping the card column's lines whole
+     forces 0.82). The laptop ends on the whole composition; this is its
+     right two thirds, everything in it already seen at reading zoom. */
   { at: 73.0, dur: 1.4, z: 0.82, fx: 796.5, fy: 300 },
 ];
 /** Where the glass and the closing statement go in the portrait frame. Both
@@ -1730,8 +1758,101 @@ export function createAgentsScene(): AgentsScene {
   }
   /* The ride along with the answer has to BE the answer's flight, or the dot
      drifts across the frame instead of riding in it. */
-  if (!CAM_PHONE.some((k) => k.at === B4_FLY && k.dur === B4_FLY_DUR && k.ease === "power1.inOut")) {
+  const ride = CAM_PHONE.find((k) => k.at === B4_FLY && k.dur === B4_FLY_DUR && k.ease === "power1.inOut");
+  if (!ride) {
     throw new Error("[agents] the phone camera no longer rides the answer's flight");
+  }
+  /* Reading zoom by default, medium at the widest (tasks/phone-cut-spec.md
+     R1–R3): the scene opens close, and no key is wider than 0.76. A move
+     interpolates z between its two ends, so the keys bound the moves too. */
+  if (CAM_PHONE_START.z < 0.955) throw new Error("[agents] the phone camera opens on a wide shot");
+  for (const [i, k] of CAM_PHONE.entries()) {
+    if (k.z < 0.76) throw new Error(`[agents] phone camera key ${i + 1} is wider than medium`);
+  }
+  /* The phone camera's pose at any timeline position, on the keys' own eases,
+     and where a world point lands in its frame. */
+  const camAt = (t: number): { z: number; fx: number; fy: number } => {
+    let from: { z: number; fx: number; fy: number } = CAM_PHONE_START;
+    for (const k of CAM_PHONE) {
+      if (t < k.at) break;
+      const p = Math.min(1, (t - k.at) / k.dur);
+      const e = gsap.parseEase(k.ease ?? "power2.inOut")(p);
+      if (p < 1) {
+        return { z: from.z + (k.z - from.z) * e, fx: from.fx + (k.fx - from.fx) * e, fy: from.fy + (k.fy - from.fy) * e };
+      }
+      from = k;
+    }
+    return from;
+  };
+  const inFrameX = (c: { z: number; fx: number }, x: number, lo = 0, hi = PHONE_FRAME_W): boolean => {
+    const f = PHONE_CAM_CX + (x - c.fx) * c.z;
+    return f >= lo && f <= hi;
+  };
+  const inFrameY = (c: { z: number; fy: number }, y: number): boolean => {
+    const f = PHONE_CAM_CY + (y - c.fy) * c.z;
+    return f >= 0 && f <= PHONE_FRAME_H;
+  };
+  /* THE HUB (R5). While each act's result lands, its frame holds the brain
+     the trace left from AND the box the trace reached, whole across the
+     card column. This is the owner's continuity complaint as a number: a
+     frame that rests on a card with its source pushed out of shot fails. */
+  const hubChecks: readonly { t: number; top: number; bottom: number; what: string }[] = [
+    { t: B2_C1_RESULT, top: CARDS[0]!.y, bottom: CARDS[0]!.y + CARDS[0]!.h, what: "card 1" },
+    { t: B2_C2_RESULT, top: CARDS[1]!.y, bottom: CARDS[1]!.y + CARDS[1]!.h, what: "card 2" },
+    { t: B3_AMBER, top: GUARD_Y - GUARD_SIZE, bottom: CARDS[2]!.y + CARDS[2]!.h, what: "card 3 and its policy" },
+    { t: B3_RESULT, top: APPROVE_Y, bottom: APPROVE_Y + APPROVE_H, what: "the approval card" },
+  ];
+  for (const h of hubChecks) {
+    const c = camAt(h.t);
+    if (
+      !inFrameX(c, BRAIN_CX - BRAIN_R) ||
+      !inFrameY(c, BRAIN_CY - BRAIN_R) ||
+      !inFrameY(c, BRAIN_CY + BRAIN_R) ||
+      !inFrameX(c, CARD_X) ||
+      !inFrameX(c, CARD_X + CARD_W) ||
+      (h.t >= B3_GUARD && !inFrameX(c, CARD_X + monoWidth(guard.textContent ?? "", GUARD_SIZE))) ||
+      !inFrameY(c, h.top) ||
+      !inFrameY(c, h.bottom)
+    ) {
+      throw new Error(`[agents] the phone frame at ${h.t} shows ${h.what} without the brain its trace left from`);
+    }
+  }
+  /* The answer's ride starts on the frame the reader already has, with the
+     brain it leaves from inside the central band (R8), and lands with the
+     phone's wall there too. */
+  const band70 = [PHONE_FRAME_W * 0.15, PHONE_FRAME_W * 0.85] as const;
+  if (!inFrameX(camAt(B4_FLY), BRAIN_CX, ...band70) || !inFrameX(ride, PHONE_X, ...band70)) {
+    throw new Error("[agents] the answer's ride does not start on the brain and land on the phone");
+  }
+  /* The asides dim this stage to a silhouette: a move inside one would hand
+     the reader back a frame they never saw being reached. */
+  const asides: readonly (readonly [number, number])[] = [
+    [MEM_IN, MEM_FOCUS_OUT + CAM_RETURN],
+    [GRD_IN, GRD_FOCUS_OUT + CAM_RETURN],
+    [GUA_IN, GUA_FOCUS_OUT + CAM_RETURN],
+  ];
+  for (const [a, b] of asides) {
+    if (CAM_PHONE.some((k) => k.at < b && k.at + k.dur > a)) {
+      throw new Error(`[agents] the phone camera moves inside the aside at ${a}`);
+    }
+  }
+  /* The pinned bands: for as long as a caption or the closing statement is
+     up, the world under it sits above card 1's top and the phone's, the
+     highest boxes the camera ever shows beside the wire from scene 3. Sampled
+     through every move that overlaps a window. */
+  const bandWindows: readonly { from: number; to: number; depth: number }[] = [
+    ...CAPS.map((c, i) => ({ from: c.at, to: c.out + CAP_TEXT_OUT, depth: PHONE_BAND_CAPS[i]! })),
+    { from: B4_CHANNELS, to: TL_END, depth: PHONE_BAND_CLOSE },
+  ];
+  if (PHONE_BAND_CAPS.length !== CAPS.length) throw new Error("[agents] a caption has no phone band depth");
+  const highestBox = Math.min(CARDS[0]!.y, PHONE_Y);
+  for (const w of bandWindows) {
+    for (let t = w.from; t <= w.to + 1e-9; t += 0.1) {
+      const c = camAt(t);
+      if (c.fy + (w.depth - PHONE_CAM_CY) / c.z > highestBox - 2) {
+        throw new Error(`[agents] at ${t.toFixed(1)} a box runs under the phone's pinned band`);
+      }
+    }
   }
   /* The flat checklist: every word clear of the evidence column, every
      evidence line inside the column's own width. */
