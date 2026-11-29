@@ -33,8 +33,13 @@ import { EDIT_PIN_VH, createEditScene } from "./edit";
 import { createEngineScene } from "./engine";
 import { createHangingHeadline } from "./headline";
 import { createInstallLine } from "./install";
+import { PHONE_MOTION, startPerfReadout } from "./phone";
 import { createProofScene } from "./proof";
 import { createTurnScene } from "./turn";
+
+/* `?perf` only; returns at once without it (phone.ts). First, so the readout
+   is up before the hero's entrance and catches every long task after it. */
+startPerfReadout();
 
 /* Individual imports, never `gsap/all` — that pulls every plugin into the
    bundle. Budget is in DESIGN.md §6.
@@ -339,8 +344,9 @@ let proof: ReturnType<typeof createProofScene> | null = null;
    thumb visibly shrank a beat after load (user report). A placeholder at
    the end of <main> reserves that height from the first frame and pays it
    back share by share as each scene's real spacer lands: the thumb is the
-   same size at 0ms as at rest. Desktop-with-motion only — that is the same
-   media gate the pins themselves live behind. */
+   same size at 0ms as at rest. Motion only — that is the same media gate
+   the pins themselves live behind — and on a phone only for the scenes that
+   pin there (PHONE_PINS below). */
 /* engine, turn, agents, EDIT, proof — each scene's PIN_HEIGHTS x 100, in
    document order. The edit's share is IMPORTED rather than written out: that
    scene is being built a slice at a time, so the scroll it reserves moves with
@@ -351,9 +357,21 @@ const PIN_SHARES_VH = [400, 230, 300, EDIT_PIN_VH, 150];
 const reservePins = window.matchMedia(
   "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
 ).matches;
+/* Which scenes PIN on a phone, same order. A phone reserves only those
+   shares: the rest still build as stills there, which add no spacer, and a
+   reserved share nobody pays back is a page that ends in empty canvas.
+   Each scene's phone pass flips its own entry, nothing else. */
+const PHONE_PINS = [false, true, false, false, false];
+const reservePhonePins = !reservePins && window.matchMedia(PHONE_MOTION).matches;
+/* The share each builder pays back: exactly what was reserved for it, so a
+   phone never pays back a share it did not reserve. At 768px and up this IS
+   PIN_SHARES_VH, the same array, untouched. */
+const reservedShares = reservePhonePins
+  ? PIN_SHARES_VH.map((vh, i) => (PHONE_PINS[i] ? vh : 0))
+  : PIN_SHARES_VH;
 let pinReserve: HTMLElement | null = null;
-let reservedVh = PIN_SHARES_VH.reduce((a, b) => a + b, 0);
-if (reservePins) {
+let reservedVh = reservedShares.reduce((a, b) => a + b, 0);
+if (reservePins || reservePhonePins) {
   pinReserve = document.createElement("div");
   pinReserve.setAttribute("aria-hidden", "true");
   pinReserve.style.height = `${reservedVh}vh`;
@@ -373,23 +391,23 @@ function payBackReserve(shareVh: number): void {
 const sceneBuilders: Array<() => void> = [
   () => {
     engine = createEngineScene();
-    payBackReserve(PIN_SHARES_VH[0]!);
+    payBackReserve(reservedShares[0]!);
   },
   () => {
     turn = createTurnScene();
-    payBackReserve(PIN_SHARES_VH[1]!);
+    payBackReserve(reservedShares[1]!);
   },
   () => {
     agents = createAgentsScene();
-    payBackReserve(PIN_SHARES_VH[2]!);
+    payBackReserve(reservedShares[2]!);
   },
   () => {
     edit = createEditScene();
-    payBackReserve(PIN_SHARES_VH[3]!);
+    payBackReserve(reservedShares[3]!);
   },
   () => {
     proof = createProofScene();
-    payBackReserve(PIN_SHARES_VH[4]!);
+    payBackReserve(reservedShares[4]!);
   },
 ];
 

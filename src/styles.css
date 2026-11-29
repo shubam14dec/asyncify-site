@@ -2324,6 +2324,64 @@ html {
   color: var(--text-faint);
 }
 
+/* ── the phone pin (P0: scene 3; the next scene adds its id to each list) ──
+   One column: the rail above, the stage under it. 100svh, not dvh: the
+   address bar collapsing mid-scroll must not resize a pinned stage. Phone
+   only, and keyed on the live pin's id, so neither the laptop nor a still
+   figure (ids stripped) can match. */
+@media (max-width: 767.98px) {
+  #trn-pin {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 16px;
+    height: 100svh;
+    padding: max(16px, env(safe-area-inset-top)) var(--page-pad) max(16px, env(safe-area-inset-bottom));
+  }
+
+  #trn-pin .trn-svg {
+    max-height: none;
+  }
+
+  /* close: the stage takes every pixel under the rail, and the svg is the
+     largest box of the frame's proportions that fits in it. A box any wider
+     would show world the phone camera never framed. The frame's numbers come
+     from the scene (--phone-frame-w/h, set by its phone build). The plain
+     100% pair is the fallback where container units are missing; it sits
+     outside @supports because a var() declaration cannot fall back. */
+  #trn-pin[data-phone-view="close"] {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-content: stretch;
+  }
+
+  #trn-pin[data-phone-view="close"] > .trn-stage {
+    align-self: stretch;
+    container-type: size;
+  }
+
+  #trn-pin[data-phone-view="close"] .trn-svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  @supports (width: 1cqw) {
+    #trn-pin[data-phone-view="close"] .trn-svg {
+      width: min(100cqw, 100cqh * var(--phone-frame-w) / var(--phone-frame-h));
+      height: min(100cqh, 100cqw * var(--phone-frame-h) / var(--phone-frame-w));
+    }
+  }
+
+  /* vector-effect does not inherit, so these four GROUPS never kept their
+     hairlines: their paths scale with the drawing. At a phone's 0.3 px per
+     unit that is a 0.3px line, a fade rather than a stroke. */
+  #trn-svg .trn-mini *,
+  #trn-svg .trn-ui-stroke *,
+  #trn-svg .trn-env *,
+  #trn-svg .trn-send * {
+    vector-effect: non-scaling-stroke;
+  }
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    THE SECOND BRIDGE — the hinge between scene 3 and scene 4
    ──────────────────────────────────────────────────────────────────────────

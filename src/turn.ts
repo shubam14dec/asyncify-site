@@ -54,6 +54,8 @@
 
 import { gsap } from "gsap";
 
+import { type CamKey, type CamView, type PhoneView, PHONE_MOTION, domLedger, phoneView } from "./phone";
+
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
    ══════════════════════════════════════════════════════════════════════════ */
@@ -285,6 +287,80 @@ const CAM: { at: number; dur: number; z: number; fx: number; fy: number }[] = [
 /** viewBox centre — the point the camera puts things at. */
 const FRAME_CX = 600;
 const FRAME_CY = 300;
+
+/* ── The phone camera (`?view=close`) ──────────────────────────────────────
+   The same film through a portrait lens. The stage's viewBox becomes a
+   470 × 760 frame at the desktop's unit scale (470u is the repo's measured
+   ceiling for one phone width), so at zoom z the frame shows 470/z × 760/z
+   world units. The top of the frame belongs to the captions (the owner put
+   them above the drawing), so the camera's centre is not the frame's: it
+   sits at y 430 of 760, and the subject is framed in the band from y 120
+   to 740 under the caption block — fy ± 310/z of world.
+
+   Every key is authored by geometry, the way CAM's are, against five rules:
+   the desktop keys' timings wherever a desktop key exists; z ≥ 1.15 whenever
+   text is the subject; the travelling dot inside the frame's central 70%
+   (x 70.5…399.5), followed by pans; wide only for the assembly and the
+   pull-back; and the phone never cut by a frame edge. The dot rule is
+   checked against both routes, eased exactly as the timeline eases them,
+   at every 0.02 units: the dot never leaves x 77…341.
+
+   1.2 is the closest zoom at which the WHOLE phone and its label fit the
+   band (514u of 620/z). Closer is the full-immersion close-up, and its
+   geometry rules it out here: at 1.62 the band above the subject is the phone's own app bar, so
+   caption 2 would print across its bezel, punch-hole, status marks, back
+   chevron and divider. The thread is text either way; it is read at 1.2. */
+const PHONE_FRAME_W = 470;
+const PHONE_FRAME_H = 760;
+const PHONE_CAM_CX = PHONE_FRAME_W / 2;
+const PHONE_CAM_CY = 430;
+/** The whole picture, chip label (x 90) to the phone's right wall (1080),
+ *  label (y 34) to the door's arrowhead (591): 0.42 × 990 = 416u across, so
+ *  it sits at frame x 42…458 and y 311…545, under the caption band. fx is
+ *  550, not the picture's middle 585, because the dot DEPARTS from the chip
+ *  at x 175 and 550 is what puts that inside the central 70% (frame x 77). */
+const CAM_PHONE_START = { z: 0.42, fx: 550, fy: 317 };
+const CAM_PHONE: CamKey[] = [
+  /* B1 — the inbox, on CAM's own timing. 930 ± 235/1.2 covers x 734…1126
+     and 290 ± 310/1.2 covers y 32…548: the whole phone (y 53…547), its label
+     at 34, the arriving row (x 843…1062) at 1.2. fx is 930, not the phone's
+     centre 950, so its wall at 820 lands at frame x 103 — the packet lands
+     there, and the reply dot later steps out to x 800, which 930 still keeps
+     at frame 79, inside the central band. */
+  { at: 12.2, dur: 3.2, z: 1.2, fx: 930, fy: 290 },
+  /* ADDED — the receipt. "delivered · email" (x 645…800), its event line
+     (566…800) and the arrival cue (624…800) sit left of the phone, and no
+     1.15 frame holds them and the whole phone (645…1080 is 435u; 1.15 shows
+     409). So a pan, same z and fy: 612 ± 196 covers x 416…808 — all three
+     lines whole, the phone's wall 12u outside the frame rather than sliced
+     by it. It starts on the buzz's last swing (BUZZ_END, asserted): a pan
+     under a rotation reads as the lens wobbling, same law as CAM's B1. */
+  { at: 16.9, dur: 1.4, z: 1.2, fx: 612, fy: 290 },
+  /* B2 — the opened thread, on CAM's timing, back to the phone at 1.2.
+     1001 ± 196 covers x 805…1197: the receipt slot (which ends at 800, and
+     changes to "opened" at 22.8) is wholly OUT of the frame for the whole
+     typing beat instead of half in it as a sliced word. The price is a phone
+     hung left (frame x 18…330); the typed line runs frame x 68…246 and the
+     reply bar's foot (484) lands at frame y 663. */
+  { at: 22.0, dur: 3.2, z: 1.2, fx: 1001, fy: 290 },
+  /* ADDED — make room for the step out. The reply collapses at BEAT_3 into
+     a dot at x 862, which 1001 would leave at frame 68, and then steps out to
+     800, which 1001 does not show at all. Back to B1's 930 on the collapse,
+     done before the step begins (asserted). */
+  { at: 46.0, dur: 1.6, z: 1.2, fx: 930, fy: 290 },
+  /* B3 — the pull-back, on CAM's timing, to the whole picture, and it holds
+     there to the end: at 0.42 the central band spans x 158…942, so the whole
+     route home (800 → 175) stays inside it with no further key. */
+  { at: 48.2, dur: 3.6, z: CAM_PHONE_START.z, fx: CAM_PHONE_START.fx, fy: CAM_PHONE_START.fy },
+];
+/** Where the glass goes in the portrait frame. The captions are authored for
+ *  the 1200-wide frame (rule at x 120…340, y 430); the phone build moves the
+ *  whole layer so the rule starts at x 24, y 36 — the top band, at authored
+ *  size. The widest line ("Most replies dead-end in a support inbox.") is
+ *  324u at 17u Geist Sans, measured from the font's own advance widths, so
+ *  it ends at x 348: 122u clear of the frame's right edge. */
+const PHONE_GLASS_DX = 24 - 120;
+const PHONE_GLASS_DY = 36 - 430;
 
 /* ── Beat 1 · the delivery ─────────────────────────────────────────────── */
 /* The world starts assembling at 2.6, not 0.6 (user call): the first two
@@ -893,6 +969,31 @@ export function createTurnScene(): TurnScene {
     throw new Error("[turn] the camera does not return to the wide shot it started on");
   }
 
+  /* The phone camera owes the same ending, for the same reason, plus the
+     three timing promises its two added keys make: no pan under the buzz,
+     the step-out room made before the dot steps, and keys that follow each
+     other rather than fight over the same three numbers. */
+  const camPhoneLast = CAM_PHONE[CAM_PHONE.length - 1]!;
+  if (
+    camPhoneLast.z !== CAM_PHONE_START.z ||
+    camPhoneLast.fx !== CAM_PHONE_START.fx ||
+    camPhoneLast.fy !== CAM_PHONE_START.fy
+  ) {
+    throw new Error("[turn] the phone camera does not return to the wide shot it started on");
+  }
+  for (const [i, k] of CAM_PHONE.entries()) {
+    const prev = CAM_PHONE[i - 1];
+    if (prev && k.at < prev.at + prev.dur) {
+      throw new Error(`[turn] phone camera key ${i + 1} starts before key ${i} has finished`);
+    }
+    if (k.at < BUZZ_END && k.at + k.dur > B1_ARRIVE) {
+      throw new Error(`[turn] phone camera key ${i + 1} moves while the phone is buzzing`);
+    }
+    if (k.at < B3_STEP && k.at + k.dur > B3_STEP && k.at >= B3_COLLAPSE) {
+      throw new Error(`[turn] phone camera key ${i + 1} is still panning when the reply steps out`);
+    }
+  }
+
   /* The arrival slides the placeholder list down by exactly one row pitch, and
      the pitch is a constant the markup cannot see. If the authored rows and
      ROW_PITCH ever disagree, the list lands half a row off its own ruling —
@@ -1072,11 +1173,23 @@ export function createTurnScene(): TurnScene {
      (fx,fy) lands on the frame centre. */
   const camState = { z: CAM_START.z, fx: CAM_START.fx, fy: CAM_START.fy };
 
+  /* Which film the camera is shooting: the desktop's table and frame centre,
+     or the phone's. Chosen by buildScrub every time it runs, so a context
+     that builds after a phone one can never inherit the phone's numbers. */
+  const DESKTOP_VIEW: CamView = { start: CAM_START, keys: CAM, cx: FRAME_CX, cy: FRAME_CY };
+  const PHONE_CLOSE_VIEW: CamView = {
+    start: CAM_PHONE_START,
+    keys: CAM_PHONE,
+    cx: PHONE_CAM_CX,
+    cy: PHONE_CAM_CY,
+  };
+  let camView = DESKTOP_VIEW;
+
   function applyCam(): void {
     const { z, fx, fy } = camState;
     cam.setAttribute(
       "transform",
-      `translate(${(FRAME_CX - z * fx).toFixed(3)} ${(FRAME_CY - z * fy).toFixed(3)}) scale(${z.toFixed(5)})`,
+      `translate(${(camView.cx - z * fx).toFixed(3)} ${(camView.cy - z * fy).toFixed(3)}) scale(${z.toFixed(5)})`,
     );
   }
 
@@ -1161,9 +1274,9 @@ export function createTurnScene(): TurnScene {
       y: REPLY_BASE_Y,
       transformOrigin: "50% 50%",
     });
-    camState.z = CAM_START.z;
-    camState.fx = CAM_START.fx;
-    camState.fy = CAM_START.fy;
+    camState.z = camView.start.z;
+    camState.fx = camView.start.fx;
+    camState.fy = camView.start.fy;
     applyCam();
   }
 
@@ -1313,7 +1426,31 @@ export function createTurnScene(): TurnScene {
      THE SCRUB
      ════════════════════════════════════════════════════════════════════════ */
 
-  function buildScrub(): void {
+  /* `cut` is absent on the laptop, and the laptop's build is exactly what it
+     was: every phone-only write sits behind it and is undone by the ledger
+     returned from here, which gsap.matchMedia runs on the way out. */
+  function buildScrub(cut?: PhoneView): (() => void) | undefined {
+    camView = cut === "close" ? PHONE_CLOSE_VIEW : DESKTOP_VIEW;
+    const ledger = cut ? domLedger() : null;
+    if (cut && ledger) {
+      /* The CSS's hook for the one-column pin and, in close, the portrait
+         stage. The camera's own attribute is in the ledger too: applyCam
+         rewrites it every frame, and the authored identity is what the
+         markup (and every still clone) says the wide shot is. */
+      ledger.attr(pin, "data-phone-view", cut);
+      ledger.attr(cam, "transform", cam.getAttribute("transform") ?? "");
+      if (cut === "close") {
+        ledger.attr(svg, "viewBox", `0 0 ${PHONE_FRAME_W} ${PHONE_FRAME_H}`);
+        ledger.attr(svg, "preserveAspectRatio", "xMidYMid meet");
+        /* The frame's proportions, for the stage CSS that sizes the svg to
+           exactly this frame: a box wider than 470:760 would show world the
+           camera table never framed (a phone sliced at the edge). */
+        ledger.prop(pin, "--phone-frame-w", String(PHONE_FRAME_W));
+        ledger.prop(pin, "--phone-frame-h", String(PHONE_FRAME_H));
+        ledger.attr(glass, "transform", `translate(${PHONE_GLASS_DX} ${PHONE_GLASS_DY})`);
+      }
+    }
+
     restState();
 
     /* The scene materialises on the way in, on its own trigger — the pinned
@@ -1482,8 +1619,8 @@ export function createTurnScene(): TurnScene {
        is a pure function of timeline position: scrub back and it lands on the
        wide shot exactly, not near it. */
     {
-      let prev = CAM_START;
-      for (const k of CAM) {
+      let prev = camView.start;
+      for (const k of camView.keys) {
         ft(
           camState,
           { z: prev.z, fx: prev.fx, fy: prev.fy },
@@ -1736,6 +1873,12 @@ export function createTurnScene(): TurnScene {
     draw(doorWire, 64.6, 6.8);
     fadeIn(tease, 66.6, 1.3); // mid-descent, as the wire passes its latitude
     draw(doorHead, 71.4, 0.4);
+
+    if (!ledger) return undefined;
+    return () => {
+      ledger.restore();
+      camView = DESKTOP_VIEW;
+    };
   }
 
   /* ════════════════════════════════════════════════════════════════════════
@@ -1753,9 +1896,9 @@ export function createTurnScene(): TurnScene {
     buildScrub();
   });
 
-  mm.add("(max-width: 767.98px) and (prefers-reduced-motion: no-preference)", () =>
-    buildStill(false),
-  );
+  /* A phone gets the scene itself now, not the still cards (tasks/todo.md
+     P0). Same query string the still used, so the two can never both run. */
+  mm.add(PHONE_MOTION, () => buildScrub(phoneView()));
 
   mm.add("(prefers-reduced-motion: reduce)", () => buildStill(true));
 
