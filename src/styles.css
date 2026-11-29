@@ -6493,6 +6493,89 @@ html {
   }
 }
 
+/* ── phone fixes around the scenes (nav, hero, finale, contact) ─────────── */
+@media (max-width: 767.98px) {
+  /* 40px hit areas, invisible: the install tabs' inset technique. */
+  .wordmark,
+  .nav-links a,
+  .ct-routes a {
+    position: relative;
+  }
+
+  .wordmark::before,
+  .nav-links a::before,
+  .install-line::before,
+  .ct-routes a::before {
+    content: "";
+    position: absolute;
+    inset: -10px -1px;
+  }
+
+  .nav-links a.nav-dash::before {
+    inset: -5px -1px;
+  }
+
+  /* 4px, not 10: the tabs' own targets start 5px under the line. */
+  .install-line::before {
+    inset: -4px 0;
+  }
+
+  /* The routes may wrap onto two lines 6px apart: each grows away from
+     the other. */
+  .ct-routes a::before {
+    inset: -18px -1px -3px;
+  }
+
+  .ct-routes a:last-child::before {
+    inset: -3px -1px -18px;
+  }
+
+  /* A phone browser zooms the page into any field under 16px. */
+  .ct-input {
+    flex-basis: 0;
+    font-size: 16px;
+  }
+
+  input.ct-input {
+    padding-block: 8px;
+    margin-block: -8px;
+  }
+
+  /* The box keeps the height its 5 rows had at 13px. */
+  .ct-textarea {
+    height: 100.75px;
+  }
+
+  /* The validation line drops under its field instead of over its text. */
+  .ct-row.is-missing {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .ct-row.is-missing .ct-miss {
+    position: static;
+    flex-basis: 100%;
+    padding-left: 82px; /* label 56 + gap 14 + inset 12 */
+    transform: none;
+  }
+
+  .install-cue,
+  .ct-receipt-clip {
+    bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  /* Under 375px the nav row is wider than the gutters. */
+  @media (max-width: 374.98px) {
+    .nav-links {
+      gap: 6px;
+    }
+
+    .nav-links a.nav-dash {
+      padding: 8px 10px;
+    }
+  }
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    THE BUILD — journey.asyncify.org
    One tall page, plain scroll, no pinning: a spine with three kinds of entry

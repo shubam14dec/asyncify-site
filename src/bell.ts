@@ -440,6 +440,20 @@ export function createBellScene(opts: BellSceneOptions): BellScene {
     const isMobile = W < 768;
 
     pivotY = clamp(bandBottom * PIVOT_BAND_SHARE, PIVOT_MIN_PX, PIVOT_MAX_PX);
+    /* Phone only: the links span the screen's centre, so the thread would run
+       through them and the crown touch them. The bell hangs below the links'
+       row and the thread passes behind it (not drawn across it, 4px air). */
+    let gap: number[] | null = null;
+    const links = isMobile ? nav.querySelector<HTMLElement>(".nav-links") : null;
+    if (links) {
+      const l = nav.offsetLeft + links.offsetLeft;
+      const t = nav.offsetTop + links.offsetTop;
+      const b = t + links.offsetHeight;
+      if (W / 2 > l && W / 2 < l + links.offsetWidth) {
+        pivotY = Math.max(pivotY, b);
+        gap = [t - 4, b + 4];
+      }
+    }
     const targetH = isMobile
       ? clamp(bandBottom * 0.42, 118, 240)
       : clamp(bandBottom * BELL_BAND_SHARE, BELL_MIN_PX, BELL_MAX_PX);
@@ -450,7 +464,12 @@ export function createBellScene(opts: BellSceneOptions): BellScene {
     mouthY = pivotY + BELL.MOUTH_Y * bellScale;
 
     bellRoot.setAttribute("transform", `translate(${cx} ${pivotY}) scale(${bellScale})`);
-    thread.setAttribute("d", `M ${cx} 0 L ${cx} ${pivotY}`);
+    thread.setAttribute(
+      "d",
+      gap
+        ? `M ${cx} 0 L ${cx} ${gap[0]}` + (pivotY > gap[1]! ? ` M ${cx} ${gap[1]} L ${cx} ${pivotY}` : "")
+        : `M ${cx} 0 L ${cx} ${pivotY}`,
+    );
 
 
     ripple.setAttribute("cx", String(mouthX));
@@ -475,7 +494,11 @@ export function createBellScene(opts: BellSceneOptions): BellScene {
 
     if (isMobile) {
       // Two rows of three, centred in whatever is left below the bell.
-      const colHalf = Math.min(W * 0.34, 152);
+      // The widest receipt ("delivered · 400ms", 11px mono) is 114px: cx − 65
+      // keeps 8px between it and the screen edge. Under 374px that would
+      // leave ~1px between neighbouring receipts, so the room is split
+      // evenly between edge and neighbours ((cx + 57) / 2: 4.5px at 360).
+      const colHalf = Math.min(W * 0.34, 152, Math.max(cx - 65, (cx + 57) / 2));
       const rowGap = 56;
       const blockH = rowGap + CHIP_H + CHIP_GAP + RECEIPT_H;
       const centred = mouthY + (bandBottom - mouthY - blockH) / 2;
