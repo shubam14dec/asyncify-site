@@ -79,6 +79,7 @@
 
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { type CamKey, type CamView, PHONE_MOTION, domLedger } from "./phone";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -710,6 +711,146 @@ const CAM: { at: number; dur: number; z: number; fx: number; fy: number }[] = [
 ];
 const CAM_START = { z: 1, fx: 600, fy: 310 };
 
+/* ── The phone camera (the close cut) ──────────────────────────────────────
+   The same film through a portrait lens (tasks/phone-cut-spec.md, Turn's
+   construction). The stage's viewBox becomes a 470 × 728 frame at the
+   desktop's unit scale, so at zoom z the frame shows 470/z × 728/z world
+   units. 728 is the stage box on a 390 × 780 phone (390 × 605 CSS px under a
+   127px rail) at 470 units across, so there the svg fills the box edge to
+   edge. The captions live in the rail above, not in the frame, so the
+   camera's centre is the frame's own (235, 364).
+
+   Read every key below in these terms (390px wide phone):
+     · visible world = fx ± 235/z by fy ± 364/z
+     · the central 70% band (frame x 70.5…399.5) = fx ± 164.5/z
+     · 12u type renders at 9.96·z CSS px, so z ≥ 0.955 reads at 9.5px.
+   The scene is 1200 wide and a phone frame reads 492u at most, so this cut
+   is mostly pans that follow the flow, with wide shots (z 0.39, the whole
+   1205u machine) where the story needs all of it. Two lane rules: a slotted
+   queue box and the chassis are rails and walls (styles.css says the queue
+   IS the rail), so a frame edge may cross them the way it crosses a wire;
+   a labelled box, a stamp or an engraving is either whole in a resting
+   frame or clearly out of it. Every key was checked against every packet
+   the timeline flies, eased as the timeline eases it, at every 0.05 units
+   (the misses are listed in tasks/todo.md). */
+const PHONE_FRAME_W = 470;
+const PHONE_FRAME_H = 728;
+const PHONE_CAM_CX = PHONE_FRAME_W / 2;
+const PHONE_CAM_CY = PHONE_FRAME_H / 2;
+/** The whole machine, app box (x 30) to the providers' right wall (1150):
+ *  1205u across at 0.39, x −34…1170. fx is 568 and not the middle 590
+ *  because every packet in phase A is born at the app's outlet (146), and
+ *  568 − 422 is the band's left edge at 146. */
+const CAM_PHONE_START = { z: 0.39, fx: 568, fy: 310 };
+const CAM_PHONE: CamKey[] = [
+  /* A — ADDED. The impact. Wide holds through the assembly, the one
+     delivery and the convoy's flight (all three cross the whole wire), then
+     pushes in as the train lands so the two disasters are read, not seen:
+     907 ± 246 covers x 661…1153 — the 429 stamp (957…1152) and the provider
+     column whole, the label's landing (726…874), the fourteen halts (830…960)
+     — and 340 ± 381 covers the drop's whole fall to y 618. The teetering
+     packet at x 730…737 sits at frame x 66…72, up to 4.5 units left of the
+     band; any wider and 12u type drops under 9.5px (z 0.955 = 9.51). */
+  { at: 9.6, dur: 1.4, z: 0.955, fx: 907, fy: 340 },
+  /* B — the engine assembling, on CAM's timing, at the absorber's width:
+     460 ± 452 covers x 8…912, the app to the meter and its wires, and the
+     band 144…776 holds the burst from the app's outlet to the queue's head
+     slot (773). The provider boxes (960+) are clearly out. */
+  { at: 18.0, dur: 3.0, z: 0.52, fx: 460, fy: 310 },
+  /* ADDED — rhythmic out. Done as the meter first releases (31.2): 825 ±
+     336 covers x 489…1161, the queue and all three providers whole, and the
+     band 590…1060 holds every departure (773 → 960) and the queue's tail
+     stepping forward (603+). */
+  { at: 30.0, dur: 1.2, z: 0.7, fx: 825, fy: 310 },
+  /* ADDED — send twice, deliver once. After the last delivery (37.5).
+     536 ± 276 covers x 260…812: the api box (266…410) where the duplicate
+     stops, IDEMPOTENCY, the whole dedupe stamp (428…776) and the "meter"
+     label (769…808). 0.85 is the closest zoom that holds all of them whole:
+     the stamp reads at 10.6px, the engraving at 9.2, 12u at 8.5. */
+  { at: 37.8, dur: 1.2, z: 0.85, fx: 536, fy: 300 },
+  /* C1a — the rail drawing itself, on CAM's timing: the whole circuit AND
+     the app, because the recovery packet leaves the app at 45.0. 600 ± 603
+     covers x −3…1203, the rail's bulge at 1198 included. */
+  { at: 42.0, dur: 3.0, z: 0.39, fx: 600, fy: 352 },
+  /* C1b — the bounce, on CAM's timing, at reading scale. 944 ± 245 covers x
+     699…1189: the box knocked on and the outage stamp (986…1124) whole, and
+     the band 773…1115 holds the approach from the queue's head (773). */
+  { at: 46.2, dur: 2.2, z: 0.96, fx: 944, fy: 300 },
+  /* C1c — back out for the wait, on CAM's timing, to the circuit hold:
+     821.5 ± 560 covers x 262…1381 and the band 430…1213 holds every lap
+     (the rail's climb at 546 to its bulge at 1194). 0.42 and not closer:
+     any frame whose left edge falls between 266 and 532 slices either the
+     api box or the dead-letter box, and the band must still reach 1194. */
+  { at: 49.4, dur: 2.2, z: 0.42, fx: 821.5, fy: 352 },
+  /* ADDED — the promise kept, read. 1000 ± 245 covers x 755…1245: "provider
+     back online" (964…1147) and "their outage · retried · delivered"
+     (928…1179) whole, the landing at 960 in the band. */
+  { at: 53.0, dur: 1.0, z: 0.96, fx: 1000, fy: 250 },
+  /* C2 — the ladder, on CAM's timing, back to the circuit hold, which does
+     not move for the laps (CAM's own rule). */
+  { at: 56.0, dur: 2.4, z: 0.42, fx: 821.5, fy: 352 },
+  /* ADDED — the siding, read. 520 ± 245 covers x 275…765 and 720 ± 379
+     covers y 341…1099: the dead-letter box, its label and "awaiting replay"
+     whole, the 16s tick, and nothing sliced — the api box (bottom 332) is
+     above the frame, the 4s label (792) and "meter" (769) right of it. */
+  { at: 67.6, dur: 1.0, z: 0.96, fx: 520, fy: 720 },
+  /* C3 — the permanent error, on CAM's timing, panning right with the
+     packet to the provider. 1056 ± 245 covers x 811…1301: "invalid address"
+     and "permanent · no retry" whole, and the band 885…1227 holds the strike
+     and the descent down the outside of the column (1150…1194). The left
+     edge clears "meter" (808) and the 4s label (809). */
+  { at: 70.0, dur: 2.6, z: 0.96, fx: 1056, fy: 330 },
+  /* ADDED — the ride to the siding, past three dark ticks, in the circuit
+     hold; the packet parks at 518, inside the band (430+). */
+  { at: 74.0, dur: 1.6, z: 0.42, fx: 821.5, fy: 352 },
+  /* D1 — the three lanes, on CAM's timing. 650 ± 245 covers x 405…895 (the
+     lanes, their labels and the meter; the api label ends at 403) and 148 ±
+     379 covers y −231…527, which keeps the dead-letter box (556) and the
+     backoff ticks (529) clearly below the frame. */
+  { at: 80.0, dur: 2.4, z: 0.96, fx: 650, fy: 148 },
+  /* ADDED — back to the app as the flood pours out of it, to pick up the
+     otp where it starts. 200 ± 245 covers x −45…445: the app and api whole,
+     the lane labels (452+) clearly out; the otp's start (146) at frame 183. */
+  { at: 83.4, dur: 1.8, z: 0.96, fx: 200, fy: 148 },
+  /* ADDED — ride with the otp, on its own clock (86.2 → 88.6), to the email
+     provider. 910 ± 245 covers x 665…1155, the provider column whole. The
+     otp stays inside frame x 123…344 the whole way: it overtakes in shot. */
+  { at: 86.2, dur: 2.4, z: 0.96, fx: 910, fy: 260 },
+  /* ADDED — back to the digest's run before it starts (the seven appear on
+     the spine at 94.0). 700 ± 245 covers x 455…945. */
+  { at: 91.6, dur: 1.4, z: 0.96, fx: 700, fy: 166 },
+  /* D2 — the digest, on CAM's timing. 650 ± 245 covers x 405…895: the run
+     (470…773), DIGEST and "7 events · 1 email" whole; y −213…545 keeps the
+     dead-letter box and the backoff labels (550) out. */
+  { at: 93.0, dur: 2.2, z: 0.96, fx: 650, fy: 166 },
+  /* ADDED — the envelope to the provider. 885 ± 267 covers x 618…1152: the
+     email provider whole, "7 events · 1 email" (624) still whole as it
+     leaves; 0.88 is what holds both. */
+  { at: 96.6, dur: 2.0, z: 0.88, fx: 885, fy: 260 },
+  /* D3 — the fan-out's opening, on CAM's timing, wide: the providers leave,
+     the six terminals draw, and the one event crosses from the app (146) to
+     the junction — the start frame again. */
+  { at: 99.6, dur: 2.4, z: 0.39, fx: 568, fy: 310 },
+  /* ADDED — the fan and its receipts. 861 ± 261 covers x 600…1122: the
+     whole EVENT-DRIVEN ARCHITECTURE engraving (602…837) and the terminals'
+     right walls (1120); 0.9 is the closest zoom that holds both, so the
+     engraving reads at 9.7px and the receipts' 12u at 9.0. */
+  { at: 104.6, dur: 1.4, z: 0.9, fx: 861, fy: 300 },
+  /* D4 — the receipts going home, on CAM's timing. 665 ± 470 covers x
+     195…1135 and the band 336…994 holds all six returns, terminal to tick
+     (340…790). */
+  { at: 107.2, dur: 2.4, z: 0.5, fx: 665, fy: 300 },
+  /* D5 — the workflow ladder, on CAM's timing. 210.5 ± 201 covers x
+     10…411: the ladder, its engraving (16) and the api box's right wall
+     (410) whole; the band 70…351 holds the step-1 packet (102) and the whole
+     "opened" route from the strip's email tick (340). */
+  { at: 112.2, dur: 2.6, z: 1.17, fx: 210.5, fy: 170 },
+  /* D6 — the whole anatomy, on CAM's timing: 607 ± 603 covers x 4…1210, the
+     ladder (16) to the rail's bulge (1198), the strip (22) to the dead-letter
+     aside (614). The scene ends wide, as the laptop's does. */
+  { at: 121.6, dur: 2.4, z: 0.39, fx: 607, fy: 318 },
+];
+
 /* ── Caption swaps ───────────────────────────────────────────────────────
    Timeline unit each caption owns the rail from. The last three are all
    inside phase D: the priority lanes, the bridge, and what the engine does
@@ -1111,6 +1252,27 @@ export function createEngineScene(): EngineScene {
     SKIP_GATE_Y >= SKIP_STEP_Y[1] - SKIP_BOX_H / 2
   ) {
     throw new Error("[engine] skip gate is not between the waiting packet and the step it guards");
+  }
+
+  /* The phone camera's own contract. Two keys that overlap are two fromTo
+     tweens fighting over the same three numbers, and the frame jumps when the
+     later one takes over. And the phone keeps every key the laptop has, at
+     the laptop's time (the house spec's first camera rule), so a retimed
+     desktop key that the phone table did not follow fails here, not on a
+     phone. Phone-only numbers; nothing on the desktop path reads them. */
+  CAM_PHONE.forEach((k, i) => {
+    const prev = CAM_PHONE[i - 1];
+    if (prev && k.at < prev.at + prev.dur) {
+      throw new Error(`[engine] phone camera key at ${k.at} starts before the one at ${prev.at} has finished`);
+    }
+    if (k.at + k.dur > TL_END) {
+      throw new Error(`[engine] phone camera key at ${k.at} runs past the end of the scene`);
+    }
+  });
+  for (const d of CAM) {
+    if (!CAM_PHONE.some((k) => k.at === d.at && k.dur === d.dur)) {
+      throw new Error(`[engine] the phone camera has no key on the laptop's ${d.at}`);
+    }
   }
 
   /** The QUEUE_SLOTS − 1 dividers of one lane, ruled between its walls. */
@@ -1735,11 +1897,25 @@ export function createEngineScene(): EngineScene {
      (fx,fy) lands on the frame centre. */
   const camState = { z: CAM_START.z, fx: CAM_START.fx, fy: CAM_START.fy };
 
+  /* Which film the camera is shooting: the laptop's table and frame centre,
+     or the phone's (Turn's construction). Chosen by buildScrub every time it
+     runs, so a context that builds after a phone one can never inherit the
+     phone's numbers. The laptop's view is the same four constants this
+     function always used. */
+  const DESKTOP_VIEW: CamView = { start: CAM_START, keys: CAM, cx: FRAME_CX, cy: FRAME_CY };
+  const PHONE_CLOSE_VIEW: CamView = {
+    start: CAM_PHONE_START,
+    keys: CAM_PHONE,
+    cx: PHONE_CAM_CX,
+    cy: PHONE_CAM_CY,
+  };
+  let camView = DESKTOP_VIEW;
+
   function applyCam(): void {
     const { z, fx, fy } = camState;
     cam.setAttribute(
       "transform",
-      `translate(${(FRAME_CX - z * fx).toFixed(3)} ${(FRAME_CY - z * fy).toFixed(3)}) scale(${z.toFixed(5)})`,
+      `translate(${(camView.cx - z * fx).toFixed(3)} ${(camView.cy - z * fy).toFixed(3)}) scale(${z.toFixed(5)})`,
     );
   }
 
@@ -1791,9 +1967,9 @@ export function createEngineScene(): EngineScene {
        hand over to their dashed twins. Rest has to put that back or a rewind
        past the break leaves a dimmed or missing piece of wire. */
     gsap.set([pushSeg, ...pushEdges], { opacity: 1 });
-    camState.z = CAM_START.z;
-    camState.fx = CAM_START.fx;
-    camState.fy = CAM_START.fy;
+    camState.z = camView.start.z;
+    camState.fx = camView.start.fx;
+    camState.fy = camView.start.fy;
     applyCam();
   }
 
@@ -1881,7 +2057,26 @@ export function createEngineScene(): EngineScene {
      THE SCRUB
      ════════════════════════════════════════════════════════════════════════ */
 
-  function buildScrub(): void {
+  /* `cut` is absent on the laptop, and the laptop's build is exactly what it
+     was: every phone-only write sits behind it and is undone by the ledger
+     returned from here, which gsap.matchMedia runs on the way out. */
+  function buildScrub(cut?: "close"): (() => void) | undefined {
+    camView = cut === "close" ? PHONE_CLOSE_VIEW : DESKTOP_VIEW;
+    const ledger = cut ? domLedger() : null;
+    if (ledger) {
+      /* The CSS's hook for the one-column pin, the sideways progress line and
+         the portrait stage. The camera's own attribute is in the ledger too:
+         applyCam rewrites it every frame, and the authored one is what the
+         markup (and every still clone) says the wide shot is. */
+      ledger.attr(pin, "data-phone-view", cut!);
+      ledger.attr(cam, "transform", cam.getAttribute("transform") ?? "");
+      ledger.attr(svg, "viewBox", `0 0 ${PHONE_FRAME_W} ${PHONE_FRAME_H}`);
+      /* The frame's proportions, for the stage CSS that sizes the svg to
+         exactly this frame. */
+      ledger.prop(pin, "--phone-frame-w", String(PHONE_FRAME_W));
+      ledger.prop(pin, "--phone-frame-h", String(PHONE_FRAME_H));
+    }
+
     restState();
 
     /* The scene materialises on the way in. Its own trigger, because the pin's
@@ -1997,8 +2192,8 @@ export function createEngineScene(): EngineScene {
 
     /* ── the camera ──────────────────────────────────────────────────────── */
     {
-      let prev = CAM_START;
-      for (const k of CAM) {
+      let prev = camView.start;
+      for (const k of camView.keys) {
         ft(
           camState,
           { z: prev.z, fx: prev.fx, fy: prev.fy },
@@ -3003,6 +3198,12 @@ export function createEngineScene(): EngineScene {
        before it: it is the caption for the whole anatomy, and the whole
        anatomy is not on screen until D6 has pulled back. */
     fadeIn(stat, 122.2, 1.4);
+
+    if (!ledger) return undefined;
+    return () => {
+      ledger.restore();
+      camView = DESKTOP_VIEW;
+    };
   }
 
   /* ════════════════════════════════════════════════════════════════════════
@@ -3018,9 +3219,10 @@ export function createEngineScene(): EngineScene {
     buildScrub();
   });
 
-  mm.add("(max-width: 767.98px) and (prefers-reduced-motion: no-preference)", () =>
-    buildStill(false),
-  );
+  /* A phone gets the scene itself now, in the close cut, not the still cards
+     (tasks/phone-cut-spec.md). Same query string the still used, so the two
+     can never both run. */
+  mm.add(PHONE_MOTION, () => buildScrub("close"));
 
   mm.add("(prefers-reduced-motion: reduce)", () => buildStill(true));
 
