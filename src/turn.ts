@@ -297,13 +297,22 @@ const FRAME_CY = 300;
    sits at y 430 of 760, and the subject is framed in the band from y 120
    to 740 under the caption block — fy ± 310/z of world.
 
-   Every key is authored by geometry, the way CAM's are, against five rules:
-   the desktop keys' timings wherever a desktop key exists; z ≥ 1.15 whenever
-   text is the subject; the travelling dot inside the frame's central 70%
-   (x 70.5…399.5), followed by pans; wide only for the assembly and the
-   pull-back; and the phone never cut by a frame edge. The dot rule is
-   checked against both routes, eased exactly as the timeline eases them,
-   at every 0.02 units: the dot never leaves x 77…341.
+   Every key is authored by geometry, the way CAM's are, against the house
+   rules as revised after the owner's phone test (tasks/phone-cut-spec.md,
+   R1–R10): every hold at reading zoom (z ≥ PHONE_Z_READ), never wider than
+   the medium frame (PHONE_Z_MEDIUM) and only when two things must be seen
+   together; no wide opening; the camera travels WITH whatever travels, on
+   its clock and its ease; every resting frame shows where its subject came
+   from; the moving subject inside the central 70% (x 70.5…399.5); and
+   nothing under the caption band but bare ground while a caption is up.
+   Movers were checked against the keys with the timeline's own eases at
+   every 0.02 units: the packet never leaves frame x 103…109, the reply dot
+   101…352, the door's drawing head 189…318.
+
+   The first cut held the whole picture at 0.42 for the assembly and again
+   for the whole of the turn: 12u type at about 4 CSS px, which the owner
+   could not read on his phone. There is no wide shot any more. The
+   distance the laptop shows from outside, the phone shows by travelling it.
 
    1.2 is the closest zoom at which the WHOLE phone and its label fit the
    band (514u of 620/z). Closer is the full-immersion close-up, and its
@@ -314,20 +323,52 @@ const PHONE_FRAME_W = 470;
 const PHONE_FRAME_H = 760;
 const PHONE_CAM_CX = PHONE_FRAME_W / 2;
 const PHONE_CAM_CY = 430;
-/** The whole picture, chip label (x 90) to the phone's right wall (1080),
- *  label (y 34) to the door's arrowhead (591): 0.42 × 990 = 416u across, so
- *  it sits at frame x 42…458 and y 311…545, under the caption band. fx is
- *  550, not the picture's middle 585, because the dot DEPARTS from the chip
- *  at x 175 and 550 is what puts that inside the central 70% (frame x 77). */
-const CAM_PHONE_START = { z: 0.42, fx: 550, fy: 317 };
-const CAM_PHONE: CamKey[] = [
-  /* B1 — the inbox, on CAM's own timing. 930 ± 235/1.2 covers x 734…1126
-     and 290 ± 310/1.2 covers y 32…548: the whole phone (y 53…547), its label
-     at 34, the arriving row (x 843…1062) at 1.2. fx is 930, not the phone's
-     centre 950, so its wall at 820 lands at frame x 103 — the packet lands
-     there, and the reply dot later steps out to x 800, which 930 still keeps
-     at frame 79, inside the central band. */
-  { at: 12.2, dur: 3.2, z: 1.2, fx: 930, fy: 290 },
+/** Reading zoom (12u type at ~9 CSS px on a 390-wide phone, and up), and
+ *  the medium frame, the widest the phone camera ever goes (R1, R2). */
+const PHONE_Z_READ = 0.955;
+const PHONE_Z_MEDIUM = 0.76;
+/** The ease run() gives both journeys, the packet out and the dot home. A
+ *  camera that rides a mover takes the mover's ease, or the mover drifts
+ *  across the frame instead of riding in it. */
+const PHONE_RIDE_EASE = "power1.inOut";
+/** .trn-tease's type size, mirrored for the last frame's assert. */
+const PHONE_TEASE_SIZE = 15;
+/** A phone key may carry the ease of the mover it rides (agents.ts has the
+ *  same field); without one it takes the house curve. CAM never sets it. */
+interface TrnCamKey extends CamKey {
+  ease?: string;
+}
+interface TrnCamView extends CamView {
+  keys: readonly TrnCamKey[];
+}
+/** The place the story starts: the chip, where the packet is born (x 175).
+ *  175 ± 235/1.2 covers x −21…371 and 290 ± 310/1.2 covers y 32…548, so the
+ *  chip draws at frame x 133…337 with its label above it and the first 111u
+ *  of wire to its right. Nothing else exists yet at 2.6; the stage is the
+ *  chip, at reading zoom, from its first stroke. */
+const CAM_PHONE_START = { z: 1.2, fx: 175, fy: 290 };
+/* The rides are written as numbers because the beat constants they ride
+   are declared further down this file; each one is asserted equal to its
+   constant at boot, so a retimed beat cannot leave its camera behind. */
+const CAM_PHONE: TrnCamKey[] = [
+  /* B1 — lean with the wire, on the wire's own clock and ease (B1_WIRE,
+     draw()'s power2.out). 280 ± 196 covers x 84…476: the label lands at
+     frame x 7, the chip's wall at 211, and 216u of the road runs out of the
+     right edge as it draws. It stops there because the packet is born at
+     x 175 at 11.0 and has to be in the central band when it leaves (frame
+     109); following the wire to the phone would mean coming back for the
+     packet and going out again, three crossings in eleven units. The phone
+     powers on off-frame and is seen when the packet reaches it. */
+  { at: 3.6, dur: 2.8, z: 1.2, fx: 280, fy: 290, ease: "power2.out" },
+  /* B1 — ride the packet home, on its own clock and ease (B1_FLY, 4.2,
+     power1.inOut): the camera's 650u and the packet's 645u are one movement,
+     so the packet sits at frame x 103…109 the whole way, with the road and
+     then the phone opening up ahead of it. It ends on B1's inbox frame:
+     930 ± 196 covers x 734…1126 and 290 ± 258 covers y 32…548, the whole
+     phone (y 53…547), its label at 34 and the arriving row (x 843…1062). The
+     wall at 820 lands at frame x 103, where the packet lands, 0.2 before the
+     row drops and the phone buzzes. */
+  { at: 11.0, dur: 4.2, z: 1.2, fx: 930, fy: 290, ease: PHONE_RIDE_EASE },
   /* ADDED — the receipt. "delivered · email" (x 645…800), its event line
      (566…800) and the arrival cue (624…800) sit left of the phone, and no
      1.15 frame holds them and the whole phone (645…1080 is 435u; 1.15 shows
@@ -343,15 +384,46 @@ const CAM_PHONE: CamKey[] = [
      hung left (frame x 18…330); the typed line runs frame x 68…246 and the
      reply bar's foot (484) lands at frame y 663. */
   { at: 22.0, dur: 3.2, z: 1.2, fx: 1001, fy: 290 },
-  /* ADDED — make room for the step out. The reply collapses at BEAT_3 into
-     a dot at x 862, which 1001 would leave at frame 68, and then steps out to
-     800, which 1001 does not show at all. Back to B1's 930 on the collapse,
-     done before the step begins (asserted). */
-  { at: 46.0, dur: 1.6, z: 1.2, fx: 930, fy: 290 },
-  /* B3 — the pull-back, on CAM's timing, to the whole picture, and it holds
-     there to the end: at 0.42 the central band spans x 158…942, so the whole
-     route home (800 → 175) stays inside it with no further key. */
-  { at: 48.2, dur: 3.6, z: CAM_PHONE_START.z, fx: CAM_PHONE_START.fx, fy: CAM_PHONE_START.fy },
+  /* B3 — the send, the step out, the pause, and the road ahead: one frame
+     for all four. The reply collapses at BEAT_3 into a dot at x 862, which
+     1001 would leave at frame 68, and then steps out to 800, which 1001 does
+     not show at all; and the press stamps "replied · email" (663…800) and its
+     event line (529…800) left of the phone, which the old 930 frame sliced
+     to "· email" and "n.changed". So, on the collapse and done before the
+     step begins (asserted), out to 1.0 and left: 745 ± 235 covers x 510…980
+     and 330 ± 310 covers y 20…640. The dot appears at frame 352 and steps out
+     to 290, at frame y 567, into a still frame; both receipt lines are whole
+     (frame 19…290); the climb it is about to take is ahead of it (the join
+     at 620 lands at frame 110, the wire at frame y 292); the phone's wall and
+     "your user's phone" are whole behind it. Where the laptop pulls back to
+     show the distance during the pause, the phone holds still and lets the
+     ride show it. */
+  { at: 46.0, dur: 1.6, z: 1.0, fx: 745, fy: 330 },
+  /* B3 — ride the dot home, on its own clock and ease (B3_COMMIT, 8.4,
+     power1.inOut), up the climb and along the wire it was delivered on. The
+     dot stays inside frame x 101…316, the way ahead always in front of it.
+     It lands on the chip end at 1.04: 304 ±
+     226 covers x 78…530 and 260 ± 298 covers y −38…558, which is the
+     narrowest frame that holds every line of the landing whole — the chip
+     label and both stamps from x 90 (frame 12) to "back down the same wire",
+     which ends at 518 (frame 458). The dot comes to rest at frame x 101.
+     Caption 3 rides this pan; the world under the band is empty sky (y ≤ 0)
+     at every frame of it. */
+  { at: 52.0, dur: 8.4, z: 1.04, fx: 304, fy: 260, ease: PHONE_RIDE_EASE },
+  /* B3 — the door, on its own clock and ease (draw()'s power2.out from
+     64.6): the wire leaves the chip's wall, bends and runs down to its
+     arrowhead, and the camera goes with it, easing out to the scene's one
+     medium frame. It is medium because two things must be seen together
+     here and do not fit at reading zoom: the engine's cliffhanger stamps
+     (x 90…337) and the door's own label, "handing to your agent →" (434…
+     644), 554u across. 367 ± 287 covers x 80…654 (label at frame 8, the
+     door label's end at 462) and 330 ± 378 covers y −48…708: the whole
+     door from the chip's wall to the arrowhead (591, frame y 644), which
+     points down into the next scene the way the laptop's does. The tilt
+     down (260 → 330) is the door's own descent, and it centres the ending
+     in the band rather than leaving it low under empty sky. Held to
+     TL_END, 0.6 units; the frame drops under reading zoom at about 65.6. */
+  { at: 64.6, dur: 6.8, z: 0.82, fx: 367, fy: 330, ease: "power2.out" },
 ];
 /** Where the glass goes in the portrait frame. The captions are authored for
  *  the 1200-wide frame (rule at x 120…340, y 430); the phone build moves the
@@ -1019,28 +1091,83 @@ export function createTurnScene(): TurnScene {
     throw new Error("[turn] the camera does not return to the wide shot it started on");
   }
 
-  /* The phone camera owes the same ending, for the same reason, plus the
-     three timing promises its two added keys make: no pan under the buzz,
-     the step-out room made before the dot steps, and keys that follow each
-     other rather than fight over the same three numbers. */
-  const camPhoneLast = CAM_PHONE[CAM_PHONE.length - 1]!;
-  if (
-    camPhoneLast.z !== CAM_PHONE_START.z ||
-    camPhoneLast.fx !== CAM_PHONE_START.fx ||
-    camPhoneLast.fy !== CAM_PHONE_START.fy
-  ) {
-    throw new Error("[turn] the phone camera does not return to the wide shot it started on");
-  }
+  /* The phone camera does NOT owe that ending any more. It has no wide shot
+     to return to: it shows the distance by riding it, and it ends on the
+     door to scene 4 (below). A reverse scrub is still honest without it,
+     because every key is an explicit fromTo off the one before and the
+     first starts from CAM_PHONE_START, so progress 0 is always the opening
+     frame. What it owes instead are the promises its table makes. */
+  const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+  /** Where scene point x lands across a phone frame, and whether that is
+   *  inside the frame's central 70% (R8). */
+  const phoneFrameX = (k: { z: number; fx: number }, x: number): number => PHONE_CAM_CX + k.z * (x - k.fx);
+  const inCentralBand = (k: { z: number; fx: number }, x: number): boolean => {
+    const f = phoneFrameX(k, x);
+    return f >= 0.15 * PHONE_FRAME_W && f <= 0.85 * PHONE_FRAME_W;
+  };
   for (const [i, k] of CAM_PHONE.entries()) {
     const prev = CAM_PHONE[i - 1];
-    if (prev && k.at < prev.at + prev.dur) {
+    if (prev && k.at < prev.at + prev.dur - 1e-6) {
       throw new Error(`[turn] phone camera key ${i + 1} starts before key ${i} has finished`);
     }
     if (k.at < BUZZ_END && k.at + k.dur > B1_ARRIVE) {
       throw new Error(`[turn] phone camera key ${i + 1} moves while the phone is buzzing`);
     }
-    if (k.at < B3_STEP && k.at + k.dur > B3_STEP && k.at >= B3_COLLAPSE) {
+    /* The reply steps out of the phone into a STILL frame: the step and its
+       stop are the decision, and a pan under them would blur both. */
+    if (k.at < B3_STEP + B3_STEP_DUR - 1e-6 && k.at + k.dur > B3_STEP + 1e-6) {
       throw new Error(`[turn] phone camera key ${i + 1} is still panning when the reply steps out`);
+    }
+    /* Reading zoom for every frame but the last, which may be the one medium
+       frame; a key's zoom bounds the moves on either side of it, so no move
+       passes below these either (R1, R2). */
+    const floor = i === CAM_PHONE.length - 1 ? PHONE_Z_MEDIUM : PHONE_Z_READ;
+    if (k.z < floor) {
+      throw new Error(`[turn] phone camera key ${i + 1} is wider than the phone may go (z ${k.z})`);
+    }
+  }
+  /* No wide opening: the scene opens at reading zoom on the chip, with the
+     packet's birthplace already where it will be followed from (R3). */
+  if (CAM_PHONE_START.z < PHONE_Z_READ || !inCentralBand(CAM_PHONE_START, CHIP_CX)) {
+    throw new Error("[turn] the phone camera does not open at reading zoom on the chip");
+  }
+  /* The rides. Each journey has a key on its own clock and ease that starts
+     on a frame holding the mover's start and ends on one holding its end —
+     the simulated frame-x ranges in the table's comments depend on all
+     three numbers matching (R4, R8). */
+  const rides: { name: string; at: number; dur: number; from: number; to: number }[] = [
+    { name: "the packet's flight", at: B1_FLY, dur: B1_FLY_DUR, from: CHIP_CX, to: WIRE_X1 },
+    { name: "the reply's run home", at: B3_COMMIT, dur: B3_RUN_DUR, from: STEP_OUT_X, to: CHIP_CX },
+  ];
+  for (const r of rides) {
+    const i = CAM_PHONE.findIndex((k) => near(k.at, r.at) && near(k.dur, r.dur) && k.ease === PHONE_RIDE_EASE);
+    const ride = CAM_PHONE[i];
+    const before = i > 0 ? CAM_PHONE[i - 1]! : CAM_PHONE_START;
+    if (!ride || !inCentralBand(before, r.from) || !inCentralBand(ride, r.to)) {
+      throw new Error(`[turn] the phone camera no longer rides ${r.name}`);
+    }
+  }
+  /* The lean rides the wire's draw (B1_WIRE, 2.8, power2.out). */
+  if (!CAM_PHONE.some((k) => near(k.at, B1_WIRE) && near(k.dur, 2.8) && k.ease === "power2.out")) {
+    throw new Error("[turn] the phone camera no longer leans with the wire as it draws");
+  }
+  /* The last frame is the ending's: the engine's stamps from the chip's own
+     wall-line (CHIP_X), the door's label to its last glyph, and the door's
+     arrowhead inside the band under the captions — the two things that
+     justify the one medium frame, both whole. */
+  {
+    const last = CAM_PHONE[CAM_PHONE.length - 1]!;
+    const head = doorHead.getPointAtLength(doorHead.getTotalLength() / 2);
+    const teaseEnd =
+      Number(tease.getAttribute("x")) + (tease.textContent ?? "").length * PHONE_TEASE_SIZE * MONO_ADVANCE;
+    const headY = PHONE_CAM_CY + last.z * (head.y - last.fy);
+    if (
+      phoneFrameX(last, CHIP_X) < 0 ||
+      phoneFrameX(last, teaseEnd) > PHONE_FRAME_W ||
+      !inCentralBand(last, head.x) ||
+      headY > PHONE_FRAME_H - 20
+    ) {
+      throw new Error("[turn] the phone camera's last frame does not hold the stamps and the door whole");
     }
   }
 
@@ -1258,8 +1385,8 @@ export function createTurnScene(): TurnScene {
   /* Which film the camera is shooting: the desktop's table and frame centre,
      or the phone's. Chosen by buildScrub every time it runs, so a context
      that builds after a phone one can never inherit the phone's numbers. */
-  const DESKTOP_VIEW: CamView = { start: CAM_START, keys: CAM, cx: FRAME_CX, cy: FRAME_CY };
-  const PHONE_CLOSE_VIEW: CamView = {
+  const DESKTOP_VIEW: TrnCamView = { start: CAM_START, keys: CAM, cx: FRAME_CX, cy: FRAME_CY };
+  const PHONE_CLOSE_VIEW: TrnCamView = {
     start: CAM_PHONE_START,
     keys: CAM_PHONE,
     cx: PHONE_CAM_CX,
@@ -1723,7 +1850,9 @@ export function createTurnScene(): TurnScene {
         ft(
           camState,
           { z: prev.z, fx: prev.fx, fy: prev.fy },
-          { z: k.z, fx: k.fx, fy: k.fy, duration: k.dur, ease: "power2.inOut" },
+          /* CAM sets no ease, so the laptop keeps the house curve on every
+             key; a phone key that rides a mover carries that mover's. */
+          { z: k.z, fx: k.fx, fy: k.fy, duration: k.dur, ease: k.ease ?? "power2.inOut" },
           k.at,
         );
         prev = k;
