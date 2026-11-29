@@ -75,6 +75,7 @@
    module in this file for no behaviour. */
 import { gsap } from "gsap";
 import { Draggable } from "gsap/Draggable";
+import { PHONE_MOTION, domLedger } from "./phone";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -390,6 +391,34 @@ const TABLE_PAD_SIDE = 24;
    ceiling — played once when the block comes up. Anything scrubbed here would
    make the reader's own scroll responsible for the button appearing, and the
    button is the one thing on this page that should simply be there. */
+/* ── the phone cut ─────────────────────────────────────────────────────────
+   The same timeline on a phone (tasks/phone-cut-spec.md); only the framing
+   and the hand differ. One column of real-pixel receipts is ~3 screens of
+   paper on a 390 x 780 phone, so the pinned frame is a window under the
+   masthead and the COLUMN travels up through it: the phone's camera is the
+   table's own `translate`, keyed between measured poses (each pose centres
+   the receipts that are working, clamped to the table's two ends). The keys
+   start once the receipt above has its tick, so nothing working ever leaves:
+
+     pose 0  r1 (+ r2 where it fits)    from the pin's first frame
+     pose 1  r2 + r3                    once r1 is ticked
+     pose 2  r3 + r4                    once r2 is ticked
+     pose 3  r4 alone (the cost curve)  once r3 is ticked
+     pose 4  r4 + the bill              before the bill prints
+     pose 5  the table's foot           after the bill tears, before the seal
+
+   Where a pair is taller than the window it is centred, so the upper one
+   keeps its tick corner and the lower one its printing top. */
+const PHONE_TRAVEL_DUR = 4;
+/** On a phone the laptop's 560px wire run lands past a 312-382px table's
+ *  right edge, so the drop comes down 200px in: the table's right half. */
+const PHONE_WIRE_RUN = 200;
+const PHONE_TABLE_MIN = 312; // the table on a 360px phone
+/** A touch only picks a receipt up after it has moved this far, AND moved
+ *  more sideways than up or down: the same test the browser's pan-y uses, so
+ *  every vertical swipe stays the browser's scroll. */
+const TOUCH_SLOP = 8;
+
 const FIN_RISE = 14; // px
 const FIN_DUR = 0.7;
 const FIN_STAGGER = 0.055;
@@ -530,6 +559,7 @@ export function createProofScene(): ProofScene {
   const section = q<HTMLElement>(doc, "#scene-proof");
   const pin = q<HTMLElement>(doc, "#prf-pin");
   const table = q<HTMLElement>(doc, "#prf-table");
+  const mast = q<HTMLElement>(pin, ".prf-masthead");
   const edge = q<SVGPathElement>(doc, "#prf-edge");
   const finale = q<HTMLElement>(section, ".prf-finale");
   const finaleParts = all<HTMLElement>(finale, ".prf-fin");
@@ -769,6 +799,9 @@ export function createProofScene(): ProofScene {
   if (WIRE_RUN < TABLE_R * 2) {
     throw new Error("[proof] the entrance wire turns a corner instead of levelling into the table");
   }
+  if (PHONE_WIRE_RUN < TABLE_R * 2 || PHONE_WIRE_RUN + TABLE_R * 3 > PHONE_TABLE_MIN) {
+    throw new Error("[proof] the phone's entrance wire does not land on the phone's table");
+  }
   /* The masthead lives INSIDE the pin now, at the frame's top-left; the
      wire's drop moved to the table's right half (WIRE_RUN), so the two can
      never meet at any width -- the old vertical-gap assert retired with the
@@ -963,7 +996,7 @@ export function createProofScene(): ProofScene {
    *  SVG's y-down space that is the counter-clockwise direction. */
   function tablePath(w: number, h: number): string {
     const r = TABLE_R;
-    const cx = r + WIRE_RUN;
+    const cx = r + (phoneCut ? PHONE_WIRE_RUN : WIRE_RUN);
     return [
       `M ${cx} ${-WIRE_H}`,
       `L ${cx} ${-WIRE_ELBOW}`,
@@ -988,11 +1021,52 @@ export function createProofScene(): ProofScene {
     gsap.set(edge, { drawSVG: `0% ${edgeState.p.toFixed(3)}%` });
   };
 
+  /* ── the phone's travel (see PHONE_TRAVEL_DUR) ──────────────────────────
+     True only while the phone build is live. One number is tweened, pose
+     index k; the column's offset is rendered from it and from poses measured
+     off layout (offsetTop, which no transform touches), re-measured with the
+     outline whenever the table resizes. */
+  let phoneCut = false;
+  let poses: number[] = [0];
+  const travel = { k: 0 };
+  const renderTravel = (): void => {
+    const i = Math.min(Math.floor(travel.k), poses.length - 2);
+    const a = poses[i] ?? 0;
+    const off = a + ((poses[i + 1] ?? a) - a) * (travel.k - i);
+    table.style.translate = `0 ${(-off).toFixed(1)}px`;
+  };
+  const measureTravel = (): void => {
+    /* The pin's top padding is 0 on a phone, so the masthead's box IS the
+       frame's top band, and the window runs from its foot to the pin's
+       bottom padding. Table coordinates below are from the table's top. */
+    const lift = table.offsetTop - mast.offsetTop;
+    const wTop = mast.offsetHeight;
+    const wBot = pin.clientHeight - Number.parseFloat(getComputedStyle(pin).paddingBottom);
+    const max = Math.max(0, lift + table.offsetHeight - wBot);
+    const top = (c: Card): number => tray.offsetTop + c.root.offsetTop;
+    const bot = (c: Card): number => top(c) + c.root.offsetHeight;
+    const fit = (y0: number, y1: number): number =>
+      Math.min(max, Math.max(0, lift + (y0 + y1 - wTop - wBot) / 2));
+    const [, r2, r3, r4, bill] = cards as [Card, Card, Card, Card, Card];
+    poses = [
+      0,
+      fit(top(r2), bot(r3)),
+      fit(top(r3), bot(r4)),
+      fit(top(r4), bot(r4)),
+      fit(top(r4), top(bill) + bill.sheet.offsetTop + bill.sheet.offsetHeight),
+      max,
+    ];
+  };
+
   const measure = (): void => {
     const r = table.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) return;
     edge.setAttribute("d", tablePath(r.width, r.height));
     renderEdge();
+    if (phoneCut) {
+      measureTravel();
+      renderTravel();
+    }
   };
   measure();
 
@@ -1011,7 +1085,16 @@ export function createProofScene(): ProofScene {
    *  calls it on every frame and must not care whether anyone is listening. */
   let applyLive: (i: number, on: boolean) => void = () => {};
 
-  function buildInteraction(): () => void {
+  /* `touch` is the phone's hand, and absent on the laptop, whose build is
+     exactly what it was. On a phone the sheet is NOT the Draggable's trigger:
+     Draggable puts touch-action:none and a non-passive touchstart listener on
+     its triggers, which would make every swipe that starts on paper the
+     page's no-scroll zone. The trigger is a detached element no finger can
+     reach; the sheet keeps touch-action:pan-y (styles.css), so the browser
+     owns every vertical swipe, and a swipe that leaves sideways first is
+     handed to the Draggable with startDrag. The hover lift has no finger
+     meaning, so the pick-up wears it instead, and the put-down is the toss. */
+  function buildInteraction(touch?: true): () => void {
     const draggables: Draggable[] = [];
     const hovered = cards.map(() => false);
     const live = cards.map(() => false);
@@ -1034,7 +1117,14 @@ export function createProofScene(): ProofScene {
     };
 
     cards.forEach((c, i) => {
+      const hand: Draggable.Vars = touch
+        ? {
+            trigger: doc.createElement("i"),
+            onDragStart: () => enter(),
+          }
+        : {};
       const d = Draggable.create(c.sheet, {
+        ...hand,
         type: "x,y",
         /* Nothing escapes the table. edgeResistance under 1 means the paper
            pushes back near the rim rather than stopping dead against it,
@@ -1056,7 +1146,9 @@ export function createProofScene(): ProofScene {
           /* The toss's rotation drift runs ALONGSIDE the inertia, not after
              it: paper turns while it slides. Skipped while the pointer is
              still on the card, because the hover is already holding it
-             straight and the leave will hand it its next angle. */
+             straight and the leave will hand it its next angle. A finger
+             has no hover: its put-down is the leave, then the toss. */
+          if (touch) leave();
           if (hovered[i]) return;
           const a = step(driftN, i, DRIFT_CYCLE);
           gsap.to(c.sheet, { rotation: a, duration: DRIFT_DUR, ease: "power2.out", overwrite: "auto" });
@@ -1109,6 +1201,42 @@ export function createProofScene(): ProofScene {
           duration: 0.2,
         });
       };
+
+      if (touch) {
+        /* Passive pointer listeners only: none of them can cancel a scroll.
+           A press is a candidate; its first real move decides. */
+        let id = -1;
+        let sx = 0;
+        let sy = 0;
+        const down = (e: PointerEvent): void => {
+          if (!live[i] || d.isDragging) return;
+          id = e.pointerId;
+          sx = e.clientX;
+          sy = e.clientY;
+        };
+        const move = (e: PointerEvent): void => {
+          if (e.pointerId !== id) return;
+          const dx = Math.abs(e.clientX - sx);
+          const dy = Math.abs(e.clientY - sy);
+          if (dx < TOUCH_SLOP && dy < TOUCH_SLOP) return;
+          id = -1;
+          if (dx > dy && live[i]) d.startDrag(e);
+        };
+        const off = (): void => {
+          id = -1;
+        };
+        const on: [string, EventListener][] = [
+          ["pointerdown", down as EventListener],
+          ["pointermove", move as EventListener],
+          ["pointerup", off],
+          ["pointercancel", off],
+        ];
+        for (const [t, f] of on) c.sheet.addEventListener(t, f);
+        cleanups.push(() => {
+          for (const [t, f] of on) c.sheet.removeEventListener(t, f);
+        });
+        return;
+      }
 
       c.sheet.addEventListener("pointerenter", enter);
       c.sheet.addEventListener("pointerleave", leave);
@@ -1190,7 +1318,18 @@ export function createProofScene(): ProofScene {
      THE SCRUB
      ════════════════════════════════════════════════════════════════════════ */
 
-  function buildScrub(): void {
+  /* `cut` is absent on the laptop, and the laptop's build is exactly what it
+     was: every phone-only write sits behind it and is undone by the ledger
+     returned from here, which gsap.matchMedia runs on the way out. */
+  function buildScrub(cut?: "close"): (() => void) | undefined {
+    const ledger = cut ? domLedger() : null;
+    if (ledger) {
+      phoneCut = true;
+      ledger.attr(pin, "data-phone-view", cut!);
+      ledger.prop(table, "translate", "0 0");
+      travel.k = 0;
+      measure();
+    }
     restState();
 
     /* The scene materialises IMMEDIATELY as it enters -- the trace draws on
@@ -1403,6 +1542,45 @@ export function createProofScene(): ProofScene {
     );
 
     tl.to({}, { duration: TL_END - built, ease: "none" }, built);
+
+    if (!ledger) return undefined;
+
+    /* THE PHONE'S TRAVEL, key by key against the pose list (see
+       PHONE_TRAVEL_DUR). Explicit at both ends, so a reverse scrub carries
+       the column back down exactly. Keys 1-3 start when the receipt above
+       has its tick; key 4 lands as the bill starts printing; key 5 lands as
+       the seal starts to press. */
+    {
+      const done = (c: Card): number => liveAt(c) + TICK_LAG + TICK_DUR;
+      const bill = cards[4]!;
+      const sealAt = HOLD_FROM + SEAL_AT_SCRUB_LAG;
+      const keys: readonly [number, number][] = [
+        [done(cards[0]!), PHONE_TRAVEL_DUR],
+        [done(cards[1]!), PHONE_TRAVEL_DUR],
+        [done(cards[2]!), PHONE_TRAVEL_DUR],
+        [done(cards[2]!) + PHONE_TRAVEL_DUR + 0.3, TOTAL_AT - done(cards[2]!) - PHONE_TRAVEL_DUR - 0.3],
+        [liveAt(bill), sealAt - liveAt(bill)],
+      ];
+      keys.forEach(([at, dur], j) => {
+        const prev = keys[j - 1];
+        if (dur <= 0 || (prev && at < prev[0] + prev[1])) {
+          throw new Error(`[proof] the phone's travel key ${j + 1} is not a move after the one before`);
+        }
+        tl.fromTo(
+          travel,
+          { k: j },
+          { k: j + 1, duration: dur, ease: "power1.inOut", immediateRender: false, onUpdate: renderTravel },
+          at,
+        );
+      });
+    }
+
+    return () => {
+      ledger.restore();
+      phoneCut = false;
+      travel.k = 0;
+      measure();
+    };
   }
 
   /* ════════════════════════════════════════════════════════════════════════
@@ -1457,6 +1635,19 @@ export function createProofScene(): ProofScene {
 
   mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => buildScrub());
 
+  /* A phone gets the scene itself, not the stylesheet's finished still: the
+     same scrub in the phone cut, and the hand for a finger. The hand first,
+     for the reason the laptop adds it first: applyLive must exist by the
+     scrub's first frame. */
+  mm.add(PHONE_MOTION, () => {
+    const hand = buildInteraction(true);
+    const undo = buildScrub("close");
+    return () => {
+      hand();
+      undo?.();
+    };
+  });
+
   /* The testimony is a rise and a press; both work at any width, so it is
      gated on the motion preference alone — same call the bridge in agents.ts
      makes about its own fade. Under reduced motion the stylesheet's finished
@@ -1470,7 +1661,7 @@ export function createProofScene(): ProofScene {
      of it than a button that arrives. */
   mm.add("(prefers-reduced-motion: no-preference)", () => buildFinale());
 
-  /* Mobile and reduced motion get no context of their own, and that is the
+  /* Reduced motion gets no context of its own, at any width, and that is the
      whole still state: styles.css already paints this scene finished — covers
      slid away, ticks drawn, bars at full height — so "no scrub" IS the still.
      Unlike scenes 2–4 there are no clones here, which is why the id-stripping

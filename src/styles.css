@@ -5654,6 +5654,40 @@ html {
   }
 }
 
+/* ── the phone pin (scene 6's phone cut) ─────────────────────────────────────
+   Phone with motion only, keyed on the live pin's id, from first paint (the
+   page is its final height before proof.ts builds). One screen at 100svh: the
+   masthead is the frame's top band (opaque, full width, the safe area inside
+   it), the rest is the window the column travels up through (proof.ts,
+   PHONE_TRAVEL_DUR). The laptop's own masthead gap and edge-to-edge table;
+   the seal at the laptop's 160px. Reduced motion keeps the still above. */
+@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+  #prf-pin {
+    height: 100svh;
+    overflow: hidden;
+    padding: 0 0 max(16px, env(safe-area-inset-bottom));
+  }
+
+  #prf-pin .prf-masthead {
+    position: relative;
+    z-index: 2;
+    width: auto;
+    margin: 0 0 clamp(56px, 8vh, 92px);
+    padding: max(16px, env(safe-area-inset-top)) var(--page-pad) 0;
+    background: var(--canvas);
+  }
+
+  #prf-pin .prf-seal {
+    width: 160px;
+    height: 160px;
+  }
+
+  /* Vertical swipes on paper are the browser's scroll (proof.ts, the hand). */
+  #prf-pin[data-phone-view] .prf-sheet {
+    touch-action: pan-y;
+  }
+}
+
 /* ══════════════════════════════════════════════════════════════════════════
    CONTACT — /contact, "Send me a notification."
    A second page, one column, and one idea: the contact form is the product's
