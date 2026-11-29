@@ -2343,7 +2343,18 @@ html {
     max-height: none;
   }
 
-  /* close: the stage takes every pixel under the rail, and the svg is the
+  /* The tracker, once the phone build has laid it flat (FLAT_* in turn.ts):
+     320px for its 320u box, so its type is real pixels down to a 360 phone,
+     where max-width takes it to 0.975. Keyed on the attribute the build
+     writes, so a still-vertical tracker is never squeezed to this width. */
+  #trn-pin[data-phone-view] .trn-tracker {
+    width: 320px;
+    margin-top: 14px;
+  }
+
+  /* close: the stage takes every pixel under the rail — the full screen
+     width too, since the drawing does not need the page gutter the rail
+     reads against — and the svg is the
      largest box of the frame's proportions that fits in it. A box any wider
      would show world the phone camera never framed. The frame's numbers come
      from the scene (--phone-frame-w/h, set by its phone build). The plain
@@ -2356,6 +2367,7 @@ html {
 
   #trn-pin[data-phone-view="close"] > .trn-stage {
     align-self: stretch;
+    margin-inline: calc(-1 * var(--page-pad));
     container-type: size;
   }
 

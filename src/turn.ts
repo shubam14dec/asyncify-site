@@ -584,6 +584,55 @@ const STN_LIGHT = 0.7;
 const STN_EVENT_IN = 0.9;
 const STN_EVENT_OUT = 0.9;
 
+/* ── The tracker on a phone: the same rail, laid flat ──────────────────────
+   Owner's call: on a phone the vertical tracker cost 336px of a 780px screen,
+   so it lies down under the title as one line, and the drawing gets the room.
+   Same elements, same strings, same tweens; only coordinates change, and the
+   phone build writes them through the ledger so the laptop gets its vertical
+   rail back untouched.
+
+   A STATION'S X IS ITS MOMENT, the same derivation as the vertical y:
+   x = FLAT_X0 + (FLAT_X1 − FLAT_X0) · t/TL_END, and the fill is the same one
+   drawSVG over the whole timeline along a straight line, so its head reaches
+   each tick at the instant that station lights.
+
+   The box is 320 × 44 and renders at a fixed 320px (max 100%), so the type is
+   real pixels on a 390 or 430 phone and 0.975 of them on a 360 one — which is
+   also what keeps the fill's partial drawSVG honest on a non-scaling stroke
+   (DESIGN §3). Words sit ABOVE the line, centred on their ticks; event lines
+   sit BELOW it, centred and then pushed inward until they fit the box. Every
+   extent is monoWidth arithmetic at the authored sizes (11u word, 9.5u event,
+   0.61em advance — checked against Geist Mono's own advance widths), and the
+   boot asserts below refuse a layout where words collide or anything leaves
+   the box.
+
+   The event lines share ONE lane, and that is what makes 308u enough: the
+   scrub hands each one over rather than stacking them — the outgoing line
+   reaches zero at next.at + 0.2, the instant the incoming one starts — so
+   only one is ever on screen, exactly the rule the vertical rail keeps. All
+   three at once would need 423u in one lane, or would cross in two. */
+const FLAT_W = 320;
+const FLAT_H = 44;
+const FLAT_X0 = 6;
+const FLAT_X1 = 314;
+/** The rail's latitude; ticks run ±TICK_HALF across it. */
+const FLAT_Y = 22;
+/** Word baseline (11u type: ascenders top out near 4, and the p and y of
+ *  "the reply" hang to ~14.5, clear of the tick's top at 17) and event
+ *  baseline (9.5u type: ascenders near 31, clear of the tick's foot at 27;
+ *  descenders near 40, inside the 44u box). */
+const FLAT_WORD_Y = 12;
+const FLAT_EVENT_Y = 38;
+/** No glyph closer than this to the box's side. */
+const FLAT_PAD = 2;
+/** Minimum air between two neighbouring words. The closest pair (the reply /
+ *  inbound, 14.7 timeline units apart) clears it at 9.2u. */
+const FLAT_WORD_GAP = 6;
+/** The station labels' sizes, mirrored from .trn-stn-word / .trn-stn-event. */
+const STN_WORD_SIZE = 11;
+const STN_EVENT_SIZE = 9.5;
+const MONO_ADVANCE = 0.61;
+
 /** The scene's name, and the ONE place the two strings live: the glass shows
  *  them in SVG, the still fallback rebuilds them in HTML, and a title that
  *  said two different things in the two renderings would be a title nobody
@@ -748,6 +797,7 @@ export function createTurnScene(): TurnScene {
   /* Rail-column furniture: HTML title, and the vertical tracker's own SVG —
      both outside the stage svg, queried from the document. */
   const title = q<HTMLElement>(doc, "#trn-title");
+  const tracker = q<SVGSVGElement>(doc, "#trn-tracker");
   const trackRail = q<SVGPathElement>(doc, "#trn-track-rail");
   const trackFill = q<SVGPathElement>(doc, "#trn-track-fill");
   const stationsG = q<SVGGElement>(doc, "#trn-stations");
@@ -1048,6 +1098,38 @@ export function createTurnScene(): TurnScene {
     stationsG.append(tick, word, event);
     return { tick, word, event, at: st.at };
   });
+
+  /* The same three stations laid flat, as numbers only — the phone build
+     writes them (see FLAT_*). Computed and checked here, at boot, so a
+     retimed station or a renamed event that no longer fits the phone's line
+     refuses to boot on every device instead of overlapping on one. */
+  const monoW = (s: string, size: number): number => s.length * size * MONO_ADVANCE;
+  const flatStations = STATIONS.map((st) => {
+    const x = FLAT_X0 + (FLAT_X1 - FLAT_X0) * (st.at / TL_END);
+    const wordHalf = monoW(st.word, STN_WORD_SIZE) / 2;
+    const eventHalf = monoW(st.event, STN_EVENT_SIZE) / 2;
+    /* Centred on its tick, then pushed inward until it fits the box. */
+    const eventX = Math.min(Math.max(x, FLAT_PAD + eventHalf), FLAT_W - FLAT_PAD - eventHalf);
+    return { x, wordHalf, eventX, eventHalf };
+  });
+  for (const [i, f] of flatStations.entries()) {
+    const name = STATIONS[i]!.word;
+    if (f.x - f.wordHalf < FLAT_PAD || f.x + f.wordHalf > FLAT_W - FLAT_PAD) {
+      throw new Error(`[turn] the flat tracker's "${name}" runs off the phone's line`);
+    }
+    if (2 * f.eventHalf > FLAT_W - 2 * FLAT_PAD) {
+      throw new Error(`[turn] the flat tracker's event line for "${name}" is wider than the line`);
+    }
+    /* Pushed inward, but never off its own station: the tick stays under the
+       words it names. */
+    if (f.x < f.eventX - f.eventHalf || f.x > f.eventX + f.eventHalf) {
+      throw new Error(`[turn] the flat tracker's event line for "${name}" has left its station`);
+    }
+    const prev = flatStations[i - 1];
+    if (prev && f.x - f.wordHalf - (prev.x + prev.wordHalf) < FLAT_WORD_GAP) {
+      throw new Error(`[turn] the flat tracker's "${name}" crowds the word before it`);
+    }
+  }
 
   /* The queue's ruling. Generated so the cell pitch lives in exactly one
      place — the same split scene 2 makes with QUEUE_SLOT, and the reason the
@@ -1439,6 +1521,23 @@ export function createTurnScene(): TurnScene {
          markup (and every still clone) says the wide shot is. */
       ledger.attr(pin, "data-phone-view", cut);
       ledger.attr(cam, "transform", cam.getAttribute("transform") ?? "");
+      /* The tracker lies flat in both views (FLAT_*). Before restState, so
+         the fill's drawSVG measures the flat line, not the vertical one. */
+      const flatLine = `M ${FLAT_X0} ${FLAT_Y} L ${FLAT_X1} ${FLAT_Y}`;
+      ledger.attr(tracker, "viewBox", `0 0 ${FLAT_W} ${FLAT_H}`);
+      ledger.attr(trackRail, "d", flatLine);
+      ledger.attr(trackFill, "d", flatLine);
+      for (const [i, st] of stations.entries()) {
+        const f = flatStations[i]!;
+        const x = f.x.toFixed(2);
+        ledger.attr(st.tick, "d", `M ${x} ${FLAT_Y - TICK_HALF} L ${x} ${FLAT_Y + TICK_HALF}`);
+        ledger.attr(st.word, "x", x);
+        ledger.attr(st.word, "y", String(FLAT_WORD_Y));
+        ledger.attr(st.word, "text-anchor", "middle");
+        ledger.attr(st.event, "x", f.eventX.toFixed(2));
+        ledger.attr(st.event, "y", String(FLAT_EVENT_Y));
+        ledger.attr(st.event, "text-anchor", "middle");
+      }
       if (cut === "close") {
         ledger.attr(svg, "viewBox", `0 0 ${PHONE_FRAME_W} ${PHONE_FRAME_H}`);
         ledger.attr(svg, "preserveAspectRatio", "xMidYMid meet");
