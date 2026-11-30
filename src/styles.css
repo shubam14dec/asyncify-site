@@ -1094,6 +1094,13 @@ html {
     min-height: 300px; /* chips take two rows down here — more band needed */
   }
 
+  /* One step down from 11 (his phone test, 2026-11-30: "small down a bit...
+     so that it becomes clean UI"): three 114px receipts side by side left
+     8px between them at 390; at 10px they are about 104 and stand apart. */
+  .receipt {
+    font-size: 10px;
+  }
+
   /* wrap, not pretty: on his phone (Safari evens the lines out under
      `pretty`) the first line stopped at "channel," with 56px unused either
      side. He asked for the line to use the width (2026-11-30). */
