@@ -61,7 +61,7 @@
 
 import { gsap } from "gsap";
 import { type CamKey, PHONE_MOTION, domLedger } from "./phone";
-import { type Glide, SCENE_SCRUB, glide, lenis } from "./smooth";
+import { type Glide, SCENE_ANTICIPATE_PIN, SCENE_SCRUB, glide, lenis } from "./smooth";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -2948,7 +2948,7 @@ export function createAgentsScene(): AgentsScene {
         end: `+=${PIN_HEIGHTS * 100}%`,
         pin,
         pinSpacing: true,
-        anticipatePin: 1,
+        anticipatePin: SCENE_ANTICIPATE_PIN,
         scrub: SCRUB,
         /* false, deliberately (profiled): every tween here is an explicit-
            constant fromTo in viewBox units, so invalidation re-parses the

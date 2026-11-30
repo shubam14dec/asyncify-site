@@ -55,7 +55,7 @@
 import { gsap } from "gsap";
 
 import { type CamKey, type CamView, PHONE_MOTION, domLedger } from "./phone";
-import { SCENE_SCRUB } from "./smooth";
+import { SCENE_ANTICIPATE_PIN, SCENE_SCRUB } from "./smooth";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -1718,7 +1718,7 @@ export function createTurnScene(): TurnScene {
         end: `+=${PIN_HEIGHTS * 100}%`,
         pin,
         pinSpacing: true,
-        anticipatePin: 1,
+        anticipatePin: SCENE_ANTICIPATE_PIN,
         scrub: SCRUB,
         /* false, deliberately (profiled): every tween here is an explicit-
            constant fromTo in viewBox units, so invalidation re-parses the

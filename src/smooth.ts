@@ -130,6 +130,16 @@ export function syncScrollTrigger(update: () => void): void {
    scene keeps 0.55 exactly. One value, read by all five scenes. */
 export const SCENE_SCRUB: number | true = smoothScroll ? 0.15 : 0.55;
 
+/* ── the pins' anticipation ───────────────────────────────────────────────
+   anticipatePin pins a scene EARLY, by the scroll's speed x 45ms, to cover
+   the frame a native scroll runs ahead of the main thread. Under Lenis the
+   wheel scroll IS on the main thread and the pin lands on the frame the
+   scroll does, so anticipating only fixes the scene to the top before its
+   section gets there: it snapped up over the bridge above it (55px at a
+   steady pace, 333px on a fast spin; measured), and back down over the
+   bridge below on the way up. Off while Lenis is on; 1 everywhere else. */
+export const SCENE_ANTICIPATE_PIN = smoothScroll ? 0 : 1;
+
 /* ── programmatic glides ──────────────────────────────────────────────────
    The nav's Install link and the two tears glide the page. Under Lenis they
    must go THROUGH Lenis: a GSAP scrollTo writing scrollTop behind Lenis's

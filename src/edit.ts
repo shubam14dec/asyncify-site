@@ -104,7 +104,7 @@
 
 import { gsap } from "gsap";
 import { PHONE_MOTION, domLedger } from "./phone";
-import { type Glide, SCENE_SCRUB, glide, lenis } from "./smooth";
+import { type Glide, SCENE_ANTICIPATE_PIN, SCENE_SCRUB, glide, lenis } from "./smooth";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -5333,13 +5333,17 @@ export function createEditScene(): EditScene {
       /* The affordance is a whisper, not an instruction: half-lit when the
          control is live, full when the pointer is on it. Scene 4's `tear
          here` does exactly this one scene up. */
-      gsap.to(swHint, { opacity: 0.5, duration: 0.3, ease: "power2.out" });
+      /* overwrite: a fast scroll crosses the switch's window in under 50ms,
+         and this 0.3s fade-in would then outlast the 0.25s fade-out below
+         and leave "click to switch" lit on a switch that is not live
+         (measured). The hint is the pointer's alone, never the scrub's. */
+      gsap.to(swHint, { opacity: 0.5, duration: 0.3, ease: "power2.out", overwrite: true });
     } else {
       /* Off-stage and out of the tab order in the same frame — a keyboard
          reader must not find a focus stop in a scene that has moved on. */
       if (doc.activeElement === toggle) toggle.blur();
       toggle.hidden = true;
-      gsap.to(swHint, { opacity: 0, duration: 0.25, ease: "power2.out" });
+      gsap.to(swHint, { opacity: 0, duration: 0.25, ease: "power2.out", overwrite: true });
       setFlip(false);
       gsap.to(swBox, {
         scale: 1,
@@ -6280,7 +6284,7 @@ export function createEditScene(): EditScene {
         end: `+=${EDIT_PIN_VH}%`,
         pin,
         pinSpacing: true,
-        anticipatePin: 1,
+        anticipatePin: SCENE_ANTICIPATE_PIN,
         scrub: SCRUB,
         /* false, deliberately, same as scenes 2–4: every tween here is an
            explicit-constant fromTo in viewBox units, so invalidation re-parses
