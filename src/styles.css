@@ -1089,9 +1089,13 @@ html {
     min-height: 300px; /* chips take two rows down here — more band needed */
   }
 
+  /* wrap, not pretty: on his phone (Safari evens the lines out under
+     `pretty`) the first line stopped at "channel," with 56px unused either
+     side. He asked for the line to use the width (2026-11-30). */
   .subline {
     font-size: 16px;
     max-width: 40ch;
+    text-wrap: wrap;
   }
 
   /* The unit is 106px of a phone's hero, and a 320×780 window has 12px to
