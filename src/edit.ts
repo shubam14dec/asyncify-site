@@ -304,6 +304,15 @@ interface PhoneCamKey {
   fy: number;
   wide?: true;
 }
+/** WHERE THE CHIP PARKS AT STATION 2 ON A PHONE. The laptop parks it on the
+ *  bay's centre (1620), which is its frame's centre too. The phone's frame
+ *  for this station is centred on the scenario cards, 160u to the left, so
+ *  the bay's centre put the chip's last 97u past the frame's right edge for
+ *  the whole eval run and cut the sentence it carries (the owner's phone
+ *  test, 2026-11-30). On a phone the chip parks on the centre of the frame
+ *  that films it, which is what the laptop does in its own terms. Nothing
+ *  at this station is drawn from the chip's position. */
+const PHONE_CHIP_S2_X = 1460;
 /** The diff panel whole (x 200…840, 680 across at 0.69) while it draws
  *  itself — the opening assembly. */
 const CAM_PHONE_START = { z: 0.69, fx: 520, fy: 376 };
@@ -321,16 +330,16 @@ const CAM_PHONE: readonly PhoneCamKey[] = [
   { at: 13.8, dur: 2.6, z: 1.0, fx: 478, fy: 350 },
   /* S2 — on CAM's timing, with the chip. 1460 ± 235 covers x 1225…1695:
      the bench's header (1250) and all three scenario cards (1250…1600)
-     whole; the chip lands at frame 395, inside the band, its right end
-     cut by the edge. */
-  { at: 18.0, dur: 3.0, z: 1.0, fx: 1460, fy: 340 },
+     whole, and the chip whole above them: on a phone it parks on this
+     frame's centre (PHONE_CHIP_S2_X), not the bay's. */
+  { at: 18.0, dur: 3.0, z: 1.0, fx: PHONE_CHIP_S2_X, fy: 340 },
   /* The judge, on CAM's timing. 1.2 and not 1.14: 1820 ± 196 covers the
      card whole (1650…1990), and y 458 puts the chip's lane above the frame
      (asserted) while the card's top (300) clears the rail band at frame
      101. */
   { at: 26.6, dur: 2.4, z: 1.2, fx: 1820, fy: 458 },
   /* Back out, on CAM's timing, to the cards for the third verdict. */
-  { at: 33.6, dur: 2.2, z: 1.0, fx: 1460, fy: 340 },
+  { at: 33.6, dur: 2.2, z: 1.0, fx: PHONE_CHIP_S2_X, fy: 340 },
   /* S3 — on CAM's timing. 2515 ± 240 covers x 2275…2755: the check row
      (2400…2740), the shut gate and both jambs, and the chip stopped (2342)
      and pushed back (2282) whole. */
@@ -2321,6 +2330,15 @@ export function createEditScene(): EditScene {
       const bottom = PHONE_CAM_CY + p.z * (CHIP_LANE_Y + CHIP_H / 2 - p.fy);
       if (!(top >= PHONE_RAIL_BAND || bottom <= 0)) {
         throw new Error("[edit] a phone camera pose parks the chip under the version rail");
+      }
+    }
+    /* Station 2 holds the chip whole in both frames that film it parked. */
+    for (const k of CAM_PHONE) {
+      if (k.at !== 18.0 && k.at !== 33.6) continue;
+      const half = (k.z * CHIP_W) / 2;
+      const cx = PHONE_CAM_CX + k.z * (PHONE_CHIP_S2_X - k.fx);
+      if (cx - half < 0 || cx + half > PHONE_FRAME_W) {
+        throw new Error(`[edit] the phone camera key at ${k.at} cuts the chip parked at station 2`);
       }
     }
     /** The phone camera's pose at rest at time t. */
@@ -6306,7 +6324,10 @@ export function createEditScene(): EditScene {
     /* The chip crosses to the next bay at the camera's own pace: they leave
        together and arrive together, so the pan reads as following the chip
        rather than as the stage sliding underneath it. */
-    ft(chip, { x: bayCx(0) }, { x: bayCx(1), duration: 3.0, ease: "power2.inOut" }, S2);
+    /* On a phone it parks on its own frame's centre (PHONE_CHIP_S2_X); the
+       laptop's stop is the bay's centre, as it always was. */
+    const chipS2X = phoneCut ? PHONE_CHIP_S2_X : bayCx(1);
+    ft(chip, { x: bayCx(0) }, { x: chipS2X, duration: 3.0, ease: "power2.inOut" }, S2);
 
     fadeIn(bench, S2 + 0.8, 1.0);
     /* The tally arrives with the header it belongs to, reading 0 — the run
@@ -6374,7 +6395,7 @@ export function createEditScene(): EditScene {
 
     const S3 = STATION_AT[2];
 
-    ft(chip, { x: bayCx(1) }, { x: CHIP_GATE_STOP, duration: 2.8, ease: "power2.inOut" }, S3);
+    ft(chip, { x: chipS2X }, { x: CHIP_GATE_STOP, duration: 2.8, ease: "power2.inOut" }, S3);
 
     draw(lane, S3 + 0.4, 1.4);
     /* The bar draws SHUT. It is the resting state of a gate — a turnstile the
