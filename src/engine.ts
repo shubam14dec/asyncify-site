@@ -1117,19 +1117,42 @@ function svgEl<K extends keyof SVGElementTagNameMap>(
   return el;
 }
 
+/** The two searches below walk a path in PATH_STEPS even steps. The walk is
+ *  the expensive part — getPointAtLength re-traces the path on every call,
+ *  ~80µs each here, and the retry rail alone is searched six times: two
+ *  thirds of the whole scene's build (profiled). So each path is walked
+ *  once and the points kept, keyed by its `d`, so a path that is rewritten
+ *  is walked again. The same points in the same order: every answer is
+ *  exactly what the per-call walk gave. */
+const PATH_STEPS = 400;
+const pathSamples = new Map<string, { x: number; y: number }[]>();
+function samplePath(path: SVGPathElement): { x: number; y: number }[] {
+  const key = path.getAttribute("d") ?? "";
+  let pts = pathSamples.get(key);
+  if (!pts) {
+    const total = path.getTotalLength();
+    pts = [];
+    for (let i = 0; i <= PATH_STEPS; i++) {
+      const p = path.getPointAtLength(total * (i / PATH_STEPS));
+      pts.push({ x: p.x, y: p.y });
+    }
+    pathSamples.set(key, pts);
+  }
+  return pts;
+}
+
 /** The fraction of `path` whose point is nearest x = `targetX`, considering
  *  only the part of the path below y = `minY`. Used to put the backoff ticks
  *  and the dead-letter junction exactly on the retry rail rather than near it:
  *  the rail is one hand-authored curve, and nothing else should have to know
  *  its control points. 400 samples over a ~750u path is sub-2u accuracy. */
 function fracNearX(path: SVGPathElement, targetX: number, minY: number): number {
-  const total = path.getTotalLength();
-  const STEPS = 400;
+  const pts = samplePath(path);
   let best = 0;
   let bestD = Infinity;
-  for (let i = 0; i <= STEPS; i++) {
-    const f = i / STEPS;
-    const p = path.getPointAtLength(total * f);
+  for (let i = 0; i <= PATH_STEPS; i++) {
+    const f = i / PATH_STEPS;
+    const p = pts[i]!;
     if (p.y < minY) continue;
     const d = Math.abs(p.x - targetX);
     if (d < bestD) {
@@ -1159,13 +1182,12 @@ function fracNearX(path: SVGPathElement, targetX: number, minY: number): number 
  *  is the only part of the rail right of the provider column, so an x fence
  *  separates the two branches outright instead of by a rounding error. */
 function fracNearY(path: SVGPathElement, targetY: number, minX: number): number {
-  const total = path.getTotalLength();
-  const STEPS = 400;
+  const pts = samplePath(path);
   let best = 0;
   let bestD = Infinity;
-  for (let i = 0; i <= STEPS; i++) {
-    const f = i / STEPS;
-    const p = path.getPointAtLength(total * f);
+  for (let i = 0; i <= PATH_STEPS; i++) {
+    const f = i / PATH_STEPS;
+    const p = pts[i]!;
     if (p.x < minX) continue;
     const d = Math.abs(p.y - targetY);
     if (d < bestD) {

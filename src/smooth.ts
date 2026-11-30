@@ -60,8 +60,58 @@ export const lenis: Lenis | null = smoothScroll
    real time, so ordinary heavy frames never slow a glide down (no crawl).
    It is also exactly what today's GSAP scrollTo glides already do across a
    build, because they run on this same ticker. */
-const tick = (time: number): void => lenis?.raf(time * 1000);
+let lastMs = 0;
+let hiddenMs = 0;
+let skipGap = false;
+let lastY = window.scrollY;
+let movedAt = 0;
+let speed = 0;
+const tick = (time: number): void => {
+  if (!lenis) return;
+  const ms = time * 1000;
+  /* A gap someone declared blocked (skipBlockedTime) is kept from Lenis:
+     it resumes from where the block found it, one frame on. */
+  if (skipGap && lastMs) hiddenMs += Math.max(0, ms - lastMs - 1000 / 60);
+  skipGap = false;
+  const dt = lastMs ? ms - lastMs : 0;
+  lastMs = ms;
+  lenis.raf(ms - hiddenMs);
+  const y = window.scrollY;
+  const step = Math.abs(y - lastY);
+  lastY = y;
+  /* Over 1px a frame, or Lenis still more than 2px from its target. Not
+     any change at all: the tail of a glide lands in device-pixel ticks
+     (0.8px at a 125% display) for a quarter-second after it has visibly
+     stopped, and counting those would make a one-second pause between
+     notches read as no rest at all (measured). */
+  if (step > 1 || Math.abs(lenis.targetScroll - lenis.animatedScroll) > 2) movedAt = performance.now();
+  if (dt > 0) speed += ((step / dt) * 1000 - speed) * 0.3;
+};
 if (lenis) gsap.ticker.add(tick, false, true);
+
+/* ── is the page moving? ─────────────────────────────────────────────────
+   For work that must not land on a moving page (main.ts's scene builds).
+   Under Lenis the scroll is on the main thread, so a long task in the
+   middle of a glide freezes the glide; the same task while the page is
+   still is invisible. "Moving" counts any hand (wheel, keys, scrollbar)
+   and Lenis's own tail down to the last 2px, which no eye can follow. */
+
+/** Milliseconds since the page last moved (Infinity before it ever has). */
+export function restingFor(): number {
+  return movedAt ? performance.now() - movedAt : Number.POSITIVE_INFINITY;
+}
+
+/** The page's recent speed, px/s, lightly smoothed. */
+export function pageSpeed(): number {
+  return speed;
+}
+
+/** Call right after a deliberate long task: Lenis resumes from where the
+ *  block found it rather than jumping ahead by the whole block, so a block
+ *  that could not wait reads as a pause, never as a lurch. */
+export function skipBlockedTime(): void {
+  skipGap = true;
+}
 
 /** Pages that use ScrollTrigger hand it their update: a trigger then reads
  *  the position Lenis wrote on the same tick, not a frame late. */

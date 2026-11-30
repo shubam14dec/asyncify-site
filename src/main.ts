@@ -35,7 +35,7 @@ import { createHangingHeadline } from "./headline";
 import { createInstallLine } from "./install";
 import { PHONE_MOTION, startPerfReadout } from "./phone";
 import { createProofScene } from "./proof";
-import { glide, lenis, syncScrollTrigger } from "./smooth";
+import { glide, lenis, pageSpeed, restingFor, skipBlockedTime, syncScrollTrigger } from "./smooth";
 import { createTurnScene } from "./turn";
 
 /* `?perf` only; returns at once without it (phone.ts). First, so the readout
@@ -250,8 +250,15 @@ const scene = createBellScene({
        the fold exists seconds before any human can scroll to it — the
        permanent fix for "I scrolled and scene 2 was black" (user report,
        three rounds of scheduling tuning). */
-    const firstScene = sceneBuilders.shift();
-    if (firstScene) firstScene();
+    if (lenis) {
+      /* On a laptop the same moment, unless the reader is already
+         scrolling: then the glide is not interrupted, and the scene builds
+         at the first rest or just before it is needed (below). */
+      if (pageAtRest()) buildAtRest();
+    } else {
+      const firstScene = sceneBuilders.shift();
+      if (firstScene) firstScene();
+    }
     // The line types itself only once the bell has landed: two things
     // arriving at once is neither of them arriving.
     install.start();
@@ -260,7 +267,9 @@ const scene = createBellScene({
        ~3.1s, the unprompted demo ring closing at ~4.5s. They are only
        reachable through scene 2's 4-screen pin, so the clocked chain —
        plus the scroll flush below — always beats the viewport there. */
-    window.setTimeout(buildNextSceneWhenIdle, 4600);
+    /* 4600 + the chain's own 400ms breath before its first build. */
+    if (lenis) clockDueAt = performance.now() + 5000;
+    else window.setTimeout(buildNextSceneWhenIdle, 4600);
   },
   onRing: (x, y) => headline.resonate(x, y),
 });
@@ -496,9 +505,137 @@ function expediteSceneBuilds(): void {
   };
   window.setTimeout(drain, 80);
 }
-window.addEventListener("wheel", expediteSceneBuilds, { passive: true, once: true });
-window.addEventListener("touchmove", expediteSceneBuilds, { passive: true, once: true });
-window.addEventListener("scroll", expediteSceneBuilds, { passive: true, once: true });
+if (!lenis) {
+  window.addEventListener("wheel", expediteSceneBuilds, { passive: true, once: true });
+  window.addEventListener("touchmove", expediteSceneBuilds, { passive: true, once: true });
+  window.addEventListener("scroll", expediteSceneBuilds, { passive: true, once: true });
+}
+
+/* ── laptop: builds land while the page is at rest ─────────────────────────
+   Under Lenis the page scrolls on the main thread, so the flush above —
+   a synchronous build on the first wheel, the rest 80ms apart — froze the
+   reader's first glides once per scene: the stutter on the first scroll
+   after a fresh load (user report). The compositor used to carry a native
+   scroll through those blocks; nothing carries a Lenis glide. So on a
+   laptop a build waits for the page to be STILL, where a 200ms block is
+   invisible, and only one fact overrides that: a scene must exist before
+   any of it can come into view (the "scene 2 was black" rule above).
+
+   Three ways a build starts, in order of preference:
+   - REST: the page has not moved for REST_MS. Once the reader has turned
+     the wheel at all, every rest is used, one scene per frame, each
+     re-checking. Before that, the reader is still watching the hero's
+     opening, and the same clock as every other device decides
+     (onEntranceComplete's 4.6s, then 400ms between builds), each build
+     still waiting for a rest.
+   - GESTURE START: a wheel notch arrives on a still page and the next
+     scene lies within START_LEAD of the frame. It builds before the glide
+     begins: the notch answers a beat later, the glide itself never stalls.
+   - NECESSITY: the page is heading (Lenis's target, plus what its speed
+     covers in GUARD_S) to within GUARD_VH of an unbuilt scene. Builds now,
+     moving or not. Lenis's glide cannot advance during the block, so the
+     build always beats the scene into view; skipBlockedTime() makes the
+     block a pause rather than a lurch. One viewport earlier than that, a
+     LULL in the hand (no notch for LULL_MS) is taken instead: the glide is
+     coasting by then, a fraction of its speed, so the pause is smaller.
+
+   Each build also runs the ScrollTrigger.refresh() that creating a pin
+   queues for the next frame (gsap: `pin && _queueRefreshAll()`), the
+   bigger half of a build's cost (60-200ms measured, growing with every
+   scene on the page, against 10-75ms for the scene's own setup). The
+   engine is the exception: it runs its own refresh, below. Run inside the
+   build it is the same work, done
+   once — the queued one stands down — and it lands at the moment the rest
+   rule chose instead of one frame later, when the reader may be moving. */
+const REST_MS = 150;
+const START_LEAD_VH = 1.5;
+const GUARD_VH = 0.5;
+const GUARD_S = 0.35;
+const LULL_MS = 250;
+/* The first element of each scene, in builder order: a bridge belongs to
+   the scene after it (turn, agents and edit own theirs). */
+const SCENE_EDGES = ["#scene-engine", "#bridge", "#bridge-agents", "#bridge-edit", "#scene-proof"];
+let readerScrolled = false;
+let lastInputAt = Number.NEGATIVE_INFINITY;
+let clockDueAt = Number.POSITIVE_INFINITY;
+let edgeTop: number | null = null;
+
+function pageAtRest(): boolean {
+  return restingFor() >= REST_MS && performance.now() - lastInputAt >= REST_MS;
+}
+
+/** Document y of the first unbuilt scene's top; cached between builds. */
+function nextEdge(): number {
+  if (edgeTop === null) {
+    const id = SCENE_EDGES[SCENE_EDGES.length - sceneBuilders.length];
+    const el = id ? document.querySelector(id) : null;
+    edgeTop = el ? el.getBoundingClientRect().top + window.scrollY : Number.POSITIVE_INFINITY;
+  }
+  return edgeTop;
+}
+
+function buildAtRest(): void {
+  const first = sceneBuilders.length === SCENE_EDGES.length;
+  const next = sceneBuilders.shift();
+  if (!next) return;
+  next();
+  /* Not after the engine: it runs its own refresh as the fonts settle
+     (engine.ts), already inside this task once they have — a second one
+     here would double the cost. */
+  if (!first) ScrollTrigger.refresh();
+  skipBlockedTime();
+  edgeTop = null;
+  if (!readerScrolled && clockDueAt !== Number.POSITIVE_INFINITY) {
+    clockDueAt = performance.now() + 400;
+  }
+}
+
+let stopBuildWatch: (() => void) | null = null;
+const smooth = lenis;
+if (smooth) {
+  const watchBuilds = (): void => {
+    if (!sceneBuilders.length) {
+      gsap.ticker.remove(watchBuilds);
+      return;
+    }
+    if (glideActive) return;
+    if (pageAtRest()) {
+      if (readerScrolled || performance.now() >= clockDueAt) buildAtRest();
+      return;
+    }
+    /* Moving (any hand: wheel, keys, scrollbar, or a glide). A still page
+       reveals nothing, so necessity is only ever judged here. Moving does
+       not mark the reader as scrolling: only their own wheel does (below),
+       so the Install glide's landing keeps the clock, as before. */
+    const vh = window.innerHeight;
+    const heading = Math.max(window.scrollY, smooth.targetScroll);
+    const lead = Math.max(vh * GUARD_VH, pageSpeed() * GUARD_S);
+    const gap = nextEdge() - (heading + vh);
+    if (gap <= lead || (gap <= lead + vh && performance.now() - lastInputAt >= LULL_MS)) {
+      buildAtRest();
+    }
+  };
+  gsap.ticker.add(watchBuilds);
+
+  const offNotch = smooth.on("virtual-scroll", ({ deltaY, event }) => {
+    if (event.ctrlKey || deltaY === 0) return;
+    const fromRest = pageAtRest();
+    readerScrolled = true;
+    lastInputAt = performance.now();
+    if (!fromRest || glideActive || !sceneBuilders.length) return;
+    const reach = window.scrollY + window.innerHeight + Math.max(0, deltaY);
+    if (reach + window.innerHeight * START_LEAD_VH >= nextEdge()) buildAtRest();
+  });
+  const remeasure = (): void => {
+    edgeTop = null;
+  };
+  ScrollTrigger.addEventListener("refresh", remeasure);
+  stopBuildWatch = () => {
+    gsap.ticker.remove(watchBuilds);
+    offNotch();
+    ScrollTrigger.removeEventListener("refresh", remeasure);
+  };
+}
 
 /* Reduced motion never reaches onEntranceComplete — bell.ts returns after its
    cross-fade — so the install line takes its instant text here and the scene
@@ -538,6 +675,7 @@ if (document.fonts?.status === "loaded") {
    accumulate across edits. */
 if (import.meta.hot) {
   import.meta.hot.dispose(() => {
+    stopBuildWatch?.();
     scene.destroy();
     headline.destroy();
     install.destroy();
