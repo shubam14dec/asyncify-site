@@ -54,7 +54,7 @@
 
 import { gsap } from "gsap";
 
-import { type CamKey, type CamView, type PhoneView, PHONE_MOTION, domLedger, phoneView } from "./phone";
+import { type CamKey, type CamView, PHONE_MOTION, domLedger } from "./phone";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -288,7 +288,7 @@ const CAM: { at: number; dur: number; z: number; fx: number; fy: number }[] = [
 const FRAME_CX = 600;
 const FRAME_CY = 300;
 
-/* ── The phone camera (`?view=close`) ──────────────────────────────────────
+/* ── The phone camera ──────────────────────────────────────────────────────
    The same film through a portrait lens. The stage's viewBox becomes a
    470 × 760 frame at the desktop's unit scale (470u is the repo's measured
    ceiling for one phone width), so at zoom z the frame shows 470/z × 760/z
@@ -1096,8 +1096,12 @@ export function createTurnScene(): TurnScene {
      door to scene 4 (below). A reverse scrub is still honest without it,
      because every key is an explicit fromTo off the one before and the
      first starts from CAM_PHONE_START, so progress 0 is always the opening
-     frame. What it owes instead are the promises its table makes. */
-  const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+     frame. What it owes instead are the promises its table makes. They test
+     the table against the scene's own constants and authored markup, so
+     they hold or fail the same on every load: the dev server runs them, the
+     shipped bundle does not carry them (DESIGN.md §6). */
+  if (import.meta.env.DEV) {
+  const near =(a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
   /** Where scene point x lands across a phone frame, and whether that is
    *  inside the frame's central 70% (R8). */
   const phoneFrameX = (k: { z: number; fx: number }, x: number): number => PHONE_CAM_CX + k.z * (x - k.fx);
@@ -1169,6 +1173,7 @@ export function createTurnScene(): TurnScene {
     ) {
       throw new Error("[turn] the phone camera's last frame does not hold the stamps and the door whole");
     }
+  }
   }
 
   /* The arrival slides the placeholder list down by exactly one row pitch, and
@@ -1638,17 +1643,17 @@ export function createTurnScene(): TurnScene {
   /* `cut` is absent on the laptop, and the laptop's build is exactly what it
      was: every phone-only write sits behind it and is undone by the ledger
      returned from here, which gsap.matchMedia runs on the way out. */
-  function buildScrub(cut?: PhoneView): (() => void) | undefined {
-    camView = cut === "close" ? PHONE_CLOSE_VIEW : DESKTOP_VIEW;
+  function buildScrub(cut?: "close"): (() => void) | undefined {
+    camView = cut ? PHONE_CLOSE_VIEW : DESKTOP_VIEW;
     const ledger = cut ? domLedger() : null;
     if (cut && ledger) {
-      /* The CSS's hook for the one-column pin and, in close, the portrait
-         stage. The camera's own attribute is in the ledger too: applyCam
-         rewrites it every frame, and the authored identity is what the
-         markup (and every still clone) says the wide shot is. */
+      /* The CSS's hook for the one-column pin and the portrait stage. The
+         camera's own attribute is in the ledger too: applyCam rewrites it
+         every frame, and the authored identity is what the markup (and every
+         still clone) says the wide shot is. */
       ledger.attr(pin, "data-phone-view", cut);
       ledger.attr(cam, "transform", cam.getAttribute("transform") ?? "");
-      /* The tracker lies flat in both views (FLAT_*). Before restState, so
+      /* The tracker lies flat on a phone (FLAT_*). Before restState, so
          the fill's drawSVG measures the flat line, not the vertical one. */
       const flatLine = `M ${FLAT_X0} ${FLAT_Y} L ${FLAT_X1} ${FLAT_Y}`;
       ledger.attr(tracker, "viewBox", `0 0 ${FLAT_W} ${FLAT_H}`);
@@ -1665,16 +1670,24 @@ export function createTurnScene(): TurnScene {
         ledger.attr(st.event, "y", String(FLAT_EVENT_Y));
         ledger.attr(st.event, "text-anchor", "middle");
       }
-      if (cut === "close") {
-        ledger.attr(svg, "viewBox", `0 0 ${PHONE_FRAME_W} ${PHONE_FRAME_H}`);
-        ledger.attr(svg, "preserveAspectRatio", "xMidYMid meet");
-        /* The frame's proportions, for the stage CSS that sizes the svg to
-           exactly this frame: a box wider than 470:760 would show world the
-           camera table never framed (a phone sliced at the edge). */
-        ledger.prop(pin, "--phone-frame-w", String(PHONE_FRAME_W));
-        ledger.prop(pin, "--phone-frame-h", String(PHONE_FRAME_H));
-        ledger.attr(glass, "transform", `translate(${PHONE_GLASS_DX} ${PHONE_GLASS_DY})`);
-      }
+      ledger.attr(svg, "viewBox", `0 0 ${PHONE_FRAME_W} ${PHONE_FRAME_H}`);
+      ledger.attr(svg, "preserveAspectRatio", "xMidYMid meet");
+      /* The frame's proportions, for the stage CSS that sizes the svg to
+         exactly this frame: a box wider than 470:760 would show world the
+         camera table never framed (a phone sliced at the edge). */
+      ledger.prop(pin, "--phone-frame-w", String(PHONE_FRAME_W));
+      ledger.prop(pin, "--phone-frame-h", String(PHONE_FRAME_H));
+      ledger.attr(glass, "transform", `translate(${PHONE_GLASS_DX} ${PHONE_GLASS_DY})`);
+      /* Where the door's arrowhead ends up, for the bridge under this scene:
+         its wire starts there (agents.ts). A boot-time rect of the arrowhead
+         is the OPENING frame's, and the phone camera does not end on the
+         frame it starts on. So the last key's mapping, published in frame
+         units (this svg's viewBox), the head's box centre like the laptop's. */
+      const endKey = CAM_PHONE[CAM_PHONE.length - 1]!;
+      const hb = doorHead.getBBox();
+      const hx = PHONE_CAM_CX + endKey.z * (hb.x + hb.width / 2 - endKey.fx);
+      const hy = PHONE_CAM_CY + endKey.z * (hb.y + hb.height / 2 - endKey.fy);
+      ledger.attr(pin, "data-door-head", `${hx.toFixed(2)} ${hy.toFixed(2)}`);
     }
 
     restState();
@@ -2126,7 +2139,7 @@ export function createTurnScene(): TurnScene {
 
   /* A phone gets the scene itself now, not the still cards (tasks/todo.md
      P0). Same query string the still used, so the two can never both run. */
-  mm.add(PHONE_MOTION, () => buildScrub(phoneView()));
+  mm.add(PHONE_MOTION, () => buildScrub("close"));
 
   mm.add("(prefers-reduced-motion: reduce)", () => buildStill(true));
 

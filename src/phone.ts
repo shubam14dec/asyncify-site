@@ -7,7 +7,6 @@
    lines, not a second copy of the scene:
 
      · the media query a phone build lives behind,
-     · which presentation the reader asked for (a trial knob),
      · a ledger that undoes every DOM write a phone build makes, so crossing
        768px hands the desktop build a pristine scene,
      · the camera's shape, so a scene can carry a second table,
@@ -24,10 +23,6 @@
  *  desktop queries stay written out in each scene: they are the laptop's,
  *  and the laptop is not touched. */
 export const PHONE_MOTION = "(max-width: 767.98px) and (prefers-reduced-motion: no-preference)";
-
-/** mini: the laptop's scene, unchanged, small. close: the same scene framed
- *  by a phone camera table. */
-export type PhoneView = "mini" | "close";
 
 /** One camera keyframe: "put scene point (fx,fy) on the frame's camera
  *  centre at zoom z", tweened from `at` for `dur` timeline units. */
@@ -48,19 +43,9 @@ export interface CamView {
   cy: number;
 }
 
-let view: PhoneView | null = null;
-
-/** The owner compared the two on his own phone and chose CLOSE (2026-11-29):
- *  a phone films every scene with its phone camera. `?view=mini` survives
- *  only as a comparison knob for the one scene that was built both ways, and
- *  goes when that scene's mini path is removed. Read once — a presentation
- *  that changed under a pinned scrub would be two scenes stitched together. */
-export function phoneView(): PhoneView {
-  if (view === null) {
-    view = new URLSearchParams(location.search).get("view") === "mini" ? "mini" : "close";
-  }
-  return view;
-}
+/* The owner compared a small copy of the laptop's scene with the phone
+   camera on his own phone and chose the camera (2026-11-29): a phone films
+   every scene with its phone camera, and the comparison path is gone. */
 
 /** Records every attribute and inline custom property a phone build writes,
  *  and puts each one back in reverse order. A phone build returns `restore`

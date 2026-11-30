@@ -1341,7 +1341,10 @@ export function createEngineScene(): EngineScene {
      floor keep every in-between frame above it too. And the otp ride has to
      BE the otp's flight, or the packet drifts across the frame instead of
      riding in it. Phone-only numbers; nothing on the desktop path reads
-     them. */
+     them. They test constants against constants, so they hold or fail the
+     same on every load: the dev server runs them, the shipped bundle does
+     not carry them (DESIGN.md §6). */
+  if (import.meta.env.DEV) {
   CAM_PHONE.forEach((k, i) => {
     const prev = CAM_PHONE[i - 1];
     if (prev && k.at < prev.at + prev.dur) {
@@ -1360,6 +1363,7 @@ export function createEngineScene(): EngineScene {
   }
   if (!CAM_PHONE.some((k) => k.at === OTP_T0 && k.dur === OTP_DUR && k.ease === "none")) {
     throw new Error("[engine] the phone camera no longer rides the otp's flight");
+  }
   }
 
   /** The QUEUE_SLOTS − 1 dividers of one lane, ruled between its walls. */

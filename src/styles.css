@@ -2498,6 +2498,15 @@ html {
   }
 }
 
+/* A phone runs the wire again (agents.ts, phonePath): sky above the copy for
+   the dive, ground below it for the fall. svh, so the address bar cannot
+   move the measured path. Motion only: reduced motion keeps the breath. */
+@media (max-width: 767.98px) and (prefers-reduced-motion: no-preference) {
+  #bridge-agents {
+    min-height: 100svh;
+  }
+}
+
 #bridge-agents .bridge-copy {
   position: relative;
   z-index: 1;

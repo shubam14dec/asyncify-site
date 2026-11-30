@@ -1745,7 +1745,10 @@ export function createAgentsScene(): AgentsScene {
      Constants only, so these hold or fail identically at every width. The
      camera's keys run in order and never overlap (two moves at once would be
      one move nobody authored), and the last one lands before the held
-     ending's still frame. */
+     ending's still frame. Holding or failing the same on every load, the
+     camera's checks run on the dev server and are not carried by the
+     shipped bundle (DESIGN.md §6). */
+  if (import.meta.env.DEV) {
   for (const [i, k] of CAM_PHONE.entries()) {
     const prev = CAM_PHONE[i - 1];
     if (k.z <= 0 || k.dur <= 0) throw new Error(`[agents] phone camera key ${i + 1} is not a move`);
@@ -1853,6 +1856,7 @@ export function createAgentsScene(): AgentsScene {
         throw new Error(`[agents] at ${t.toFixed(1)} a box runs under the phone's pinned band`);
       }
     }
+  }
   }
   /* The flat checklist: every word clear of the evidence column, every
      evidence line inside the column's own width. */
@@ -2338,7 +2342,13 @@ export function createAgentsScene(): AgentsScene {
        Measured once at fonts.ready with the path itself; crossing the
        boundary needs a reload, like every other boot-measured geometry. */
     const wireFits = sectionB ? sectionB.getBoundingClientRect().width >= 900 : false;
-    if (wireFits && svgB && bwire && bdot && eraPhrase && sectionB && bridgeLines.length >= 3) {
+    /* A PHONE gets the wire back (user call: "the same kinda thing in
+       mobile"), routed through the side margins instead of across a corner
+       the column does not have -- see phonePath. 768-899 keeps the no-wire
+       branch: a tablet column has neither the laptop's corner nor margins
+       this narrow. */
+    const onPhone = window.matchMedia(PHONE_MOTION).matches;
+    if ((wireFits || onPhone) && svgB && bwire && bdot && eraPhrase && sectionB && bridgeLines.length >= 3) {
       const r = sectionB.getBoundingClientRect();
       const ph = eraPhrase.getBoundingClientRect();
       const l2 = bridgeLines[1]!.getBoundingClientRect();
@@ -2431,7 +2441,10 @@ export function createAgentsScene(): AgentsScene {
       const bendX = maxSentRight + 2;
       const CURL_W = 46;
       const sideX = bendX + CURL_W;
-      const segs = [
+      /* Everything above is the laptop's; a phone swaps in its own five
+         segments and underline range, and everything below runs as is. */
+      const pw = onPhone ? phonePath(r, ph, eraPhrase) : null;
+      const segs = pw ? pw.segs : [
         `M ${entryX.toFixed(1)} ${entryY.toFixed(1)} C ${entryX.toFixed(1)} ${(entryY + dive).toFixed(1)} ${(ux0 - 170).toFixed(1)} ${uy.toFixed(1)} ${ux0.toFixed(1)} ${uy.toFixed(1)}`,
         `L ${ux1.toFixed(1)} ${uy.toFixed(1)}`,
         `L ${bendX.toFixed(1)} ${uy.toFixed(1)}`,
@@ -2453,14 +2466,20 @@ export function createAgentsScene(): AgentsScene {
       bwire.setAttribute("d", segs.join(" "));
       if (eraHl && eraHlWord && eraWordEl) {
         const wr = eraWordEl.getBoundingClientRect();
-        selGeom = {
-          hlX0: ph.left - r.left - 8,
-          hlX1: ph.right - r.left + 8,
-          wX0: wr.left - r.left - 4,
-          wX1: wr.right - r.left + 4,
-          ux0,
-          ux1,
-        };
+        /* The phone's underline can be shorter than the band (a wrapped era
+           is underlined on its last line only), so the band and the word's
+           step are mapped onto the underline in proportion: the selection
+           completes exactly as the dot leaves the rule. */
+        selGeom = pw
+          ? { hlX0: pw.ux0, hlX1: pw.ux1, wX0: pw.at(wr.left - 4), wX1: pw.at(wr.right + 4), ux0: pw.ux0, ux1: pw.ux1 }
+          : {
+              hlX0: ph.left - r.left - 8,
+              hlX1: ph.right - r.left + 8,
+              wX0: wr.left - r.left - 4,
+              wX1: wr.right - r.left + 4,
+              ux0,
+              ux1,
+            };
       }
       /* Seam fractions, measured: a temp path per prefix, appended so the
          engine will measure it, then removed. */
@@ -2490,6 +2509,132 @@ export function createAgentsScene(): AgentsScene {
         }
         fL2 = lo / totalLen;
       }
+    }
+
+    /* ── the phone's route ────────────────────────────────────────────────
+       On a phone the copy fills the width, so there is no corner beside it
+       for the laptop's flask bends: they move into the page's side margins.
+       Same five segments, same roles, so the seams, the bisection, the
+       renderer and the timeline above and below run unchanged:
+         1  an S from scene 3's arrowhead down to the left margin, arriving
+            vertical, then a compact quadrant into the underline (tangent
+            to it: no kink where the curve meets the rule)
+         2  the underline, under the era's LAST line (it wraps on a narrow
+            phone; the rule then spans that line's own width)
+         3  the level reach out to the right margin
+         4  the mirrored quadrant, turning down
+         5  the straight fall past both sentences, then one curve to the exit
+            x, arriving vertical over scene 4's inbound wire
+       The right margin mirrors the left one across the screen, pushed out
+       only as far as clearing the sentences needs. */
+    function phonePath(
+      r: DOMRect,
+      ph: DOMRect,
+      phrase: HTMLElement,
+    ): { segs: string[]; ux0: number; ux1: number; at: (x: number) => number } {
+      const R = 14; // both quadrants' radius
+      const K = 0.55; // a quadrant's control reach, the laptop corner's ratio
+      const EDGE = 10; // the wire's least distance from the screen's edge (the dot's radius clears too)
+      const CLEAR = 12; // the fall's least distance from the sentences' glyphs
+      /* Glyph boxes, from the text itself: a block line's box is the column's
+         width, and the space the wire lives in is what the GLYPHS leave. */
+      const glyphs = (el: Element): DOMRect[] => {
+        const out: DOMRect[] = [];
+        const walk = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const rg = doc.createRange();
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          rg.selectNodeContents(n);
+          for (const b of Array.from(rg.getClientRects())) if (b.width > 0) out.push(b);
+        }
+        return out;
+      };
+      const tails = (doc.querySelector("#agt-era-tail") ?? phrase).getClientRects();
+      const last = tails[tails.length - 1] ?? ph;
+      const all = glyphs(phrase);
+      const onLast = all.filter((b) => {
+        const m = (b.top + b.bottom) / 2;
+        return m >= last.top && m <= last.bottom;
+      });
+      const line = onLast.length ? onLast : [ph];
+      /* The selection band spans the phrase's box, and a WRAPPED inline-block
+         is as wide as the column, not its text: a slab far past both lines,
+         over the wire's own bend. Fitted here to the glyphs' extent. */
+      let bandL = ph.left - 8;
+      let bandR = ph.right + 8;
+      if (eraHl && onLast.length < all.length) {
+        bandL = Math.min(...all.map((b) => b.left)) - 8;
+        bandR = Math.max(...all.map((b) => b.right)) + 8;
+        eraHl.style.left = `${(bandL - ph.left).toFixed(1)}px`;
+        eraHl.style.right = `${(ph.right - bandR).toFixed(1)}px`;
+      }
+      const lineL = Math.min(...line.map((b) => b.left)) - r.left;
+      const lineR = Math.max(...line.map((b) => b.right)) - r.left;
+      const below = [...glyphs(bridgeLines[1]!), ...glyphs(bridgeLines[2]!)];
+      const belowR = Math.max(...below.map((b) => b.right)) - r.left;
+      const belowB = Math.max(...below.map((b) => b.bottom)) - r.top;
+      const screenL = -r.left;
+      const screenR = doc.documentElement.clientWidth - r.left;
+      const uy = last.bottom - r.top - 5; // the laptop's offset off the mono tail's box
+
+      /* Entry: the arrowhead where Turn's LAST phone key leaves it, which
+         Turn's phone build publishes in its stage's frame units (turn.ts),
+         converted through that svg's box, then carried down by the laptop's
+         rule: the pinned frame ends flush at its section's bottom. Turn
+         builds before this scene (main.ts sceneBuilders), so the number is
+         there; if Turn's phone build did not run, the wire drops in from
+         the top edge at the middle instead of pointing somewhere wrong. */
+      let entryX = r.width * 0.5;
+      let entryY = -6;
+      const trnPin = doc.querySelector<HTMLElement>("#trn-pin");
+      const trnSvg = doc.querySelector<SVGSVGElement>("#trn-svg");
+      const s3 = doc.querySelector<HTMLElement>("#scene-turn");
+      const head = trnPin?.dataset.doorHead?.split(" ").map(Number);
+      if (trnPin && trnSvg && s3 && head && head.length === 2) {
+        const vb = trnSvg.viewBox.baseVal;
+        const sr = trnSvg.getBoundingClientRect();
+        const pr = trnPin.getBoundingClientRect();
+        const k = Math.min(sr.width / vb.width, sr.height / vb.height);
+        entryX = sr.left + (sr.width - vb.width * k) / 2 + (head[0]! - vb.x) * k - r.left;
+        const hy = sr.top + (sr.height - vb.height * k) / 2 + (head[1]! - vb.y) * k;
+        entryY = s3.getBoundingClientRect().bottom - pr.height + (hy - pr.top) - r.top;
+      }
+      /* Exit: the inbound wire's top tip as the Agents pin's FIRST frame
+         shows it -- computed from the opening camera, not measured, so it
+         holds whatever frame the camera is on when this runs. The phone
+         stacks the rail above the stage, so the wire resumes under the
+         rail; this one ends at the bridge's bottom edge, above that x. */
+      const ar = svg.getBoundingClientRect();
+      const ka = Math.min(ar.width / PHONE_FRAME_W, ar.height / PHONE_FRAME_H);
+      const wx = PHONE_CAM_CX + CAM_PHONE_START.z * (wireIn.getPointAtLength(0).x - CAM_PHONE_START.fx);
+      const exitX = ar.left + (ar.width - PHONE_FRAME_W * ka) / 2 + wx * ka - r.left;
+      const exitY = r.height;
+
+      /* The left bend: 18px ahead of the era like the laptop's rule, but
+         never nearer the edge than EDGE. The right one mirrors it across the
+         screen, unless the rule or the sentences need it further out. */
+      const leftX = Math.max(screenL + EDGE, lineL - 18 - R);
+      const ux0 = leftX + R;
+      const sideX = Math.min(screenR - EDGE, Math.max(screenL + screenR - leftX, belowR + CLEAR, lineR + 4 + R));
+      const bendX = sideX - R;
+      const ux1 = Math.min(lineR + 4, bendX);
+      const fallY = Math.max(uy + R, belowB + CLEAR);
+      const dive = (uy - R - entryY) * 0.5;
+      const land = Math.min(70, (exitY - fallY) * 0.5);
+      const f = (n: number): string => n.toFixed(1);
+      return {
+        segs: [
+          `M ${f(entryX)} ${f(entryY)} C ${f(entryX)} ${f(entryY + dive)} ${f(leftX)} ${f(uy - R - dive)} ${f(leftX)} ${f(uy - R)} ` +
+            `C ${f(leftX)} ${f(uy - R + K * R)} ${f(ux0 - K * R)} ${f(uy)} ${f(ux0)} ${f(uy)}`,
+          `L ${f(ux1)} ${f(uy)}`,
+          `L ${f(bendX)} ${f(uy)}`,
+          `C ${f(bendX + K * R)} ${f(uy)} ${f(sideX)} ${f(uy + R - K * R)} ${f(sideX)} ${f(uy + R)}`,
+          `L ${f(sideX)} ${f(fallY)} C ${f(sideX)} ${f(fallY + land)} ${f(exitX)} ${f(exitY - land)} ${f(exitX)} ${f(exitY)}`,
+        ],
+        ux0,
+        ux1,
+        /* A screen x across the era's band, as the same fraction of the rule. */
+        at: (x) => ux0 + ((x - bandL) / (bandR - bandL)) * (ux1 - ux0),
+      };
     }
 
     /* The traveller's renderer: a pure function of one number, so the reverse
