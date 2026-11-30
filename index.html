@@ -265,8 +265,13 @@
           <!-- The break is RHETORIC, not geometry (user call: the balanced
                two-liner read as machine-made): the setup runs long, then the
                payoff stands nearly alone -- a held breath before the italic
-               word. The <br> is the authority; balance is off. -->
-          <h1 class="headline" id="headline">Your product has something<br />to <span class="hl-accent">say.</span></h1>
+               word. The <br> is the authority; balance is off.
+               A phone breaks after "has" instead (his phone test, 2026-11-30:
+               three lines crowded the hero): the empty .hl-br becomes a block
+               there and the <br> goes. The space before the <br> is what keeps
+               "something to" two words when it does; at a laptop's line end it
+               collapses to nothing. -->
+          <h1 class="headline" id="headline">Your product has <span class="hl-br"></span>something <br />to <span class="hl-accent">say.</span></h1>
           <p class="subline">
             The delivery engine for every channel, and the agents that answer back.
           </p>
@@ -3577,6 +3582,9 @@
                  live in the repo README. -->
             <a class="btn-green" href="https://app.asyncify.org" target="_blank" rel="noreferrer">Start building <span class="arrow" aria-hidden="true">→</span></a>
             <a data-parked class="btn-text" href="https://github.com/shubam14dec/Scalable-Notification-System" target="_blank" rel="noreferrer">read the docs</a>
+            <!-- Phone only: the phone nav lost its Contact link (his phone
+                 test, 2026-11-30), so the page's last row carries the door. -->
+            <a class="btn-text prf-contact" href="/contact">Contact</a>
           </div>
           <!-- The hero's install line, reprised (user call): the page opens
                and closes on the same door. Same classes, own instance

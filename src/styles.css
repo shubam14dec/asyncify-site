@@ -1120,12 +1120,27 @@ html {
     padding: 7px 7px;
   }
 
-  /* Same caption band as any touch screen, two pixels tighter — that is the
-     whole margin a 320×780 window has. */
+  /* The caption touched the box's bottom border (his phone test,
+     2026-11-30). "copied · delivered" is too long to tuck inside the box at
+     360, so it stays a caption with 6px of air above and below. */
   @media (hover: none) {
-    .install-tabs {
-      margin-top: 16px;
+    .install-fb {
+      top: calc(100% + 6px);
     }
+
+    .install-tabs {
+      margin-top: 23px;
+    }
+  }
+
+  /* Two lines, not three (his phone test, 2026-11-30): "Your product has" /
+     "something to say." — see the markup's note. */
+  .headline br {
+    display: none;
+  }
+
+  .hl-br {
+    display: block;
   }
 }
 
@@ -5487,6 +5502,11 @@ html {
   margin-top: clamp(34px, 5.5vh, 56px);
 }
 
+/* Phone only (the phone fixes block shows it): a laptop has Contact in the nav. */
+.prf-cta .prf-contact {
+  display: none;
+}
+
 /* THE ONE GREEN BUTTON ON THIS SITE (BRAND §2, use 3 of 3). Full --green at
    rest rather than --green-dim: the two permanent identity greens sit dim
    because they are always on screen and need somewhere to go at a delivery
@@ -6504,6 +6524,17 @@ html {
 
 /* ── phone fixes around the scenes (nav, hero, finale, contact) ─────────── */
 @media (max-width: 767.98px) {
+  /* The home nav keeps its two ends, wordmark and pill (his phone test,
+     2026-11-30): the links in the middle crowded the bell's thread. Install
+     is the hero itself; Contact moves to the finale's CTA row. */
+  .hero .nav-links > :not(.nav-dash) {
+    display: none;
+  }
+
+  .prf-cta .prf-contact {
+    display: inline-flex;
+  }
+
   /* 40px hit areas, invisible: the install tabs' inset technique. */
   .wordmark,
   .nav-links a,
