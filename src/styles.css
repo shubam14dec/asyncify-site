@@ -5507,7 +5507,8 @@ html {
 }
 
 /* Phone only (the phone fixes block shows it): a laptop has Contact in the nav. */
-.prf-cta .prf-contact {
+.prf-cta .prf-contact,
+.hero-contact {
   display: none;
 }
 
@@ -6528,15 +6529,23 @@ html {
 
 /* ── phone fixes around the scenes (nav, hero, finale, contact) ─────────── */
 @media (max-width: 767.98px) {
-  /* The home nav keeps its two ends, wordmark and pill (his phone test,
-     2026-11-30): the links in the middle crowded the bell's thread. Install
-     is the hero itself; Contact moves to the finale's CTA row. */
-  .hero .nav-links > :not(.nav-dash) {
+  /* The home nav on a phone: wordmark, Contact, pill (his phone test,
+     2026-11-30). Install is the hero itself and the separators go with it.
+     Contact came back the same day ("that is also an important link for
+     me"), here and as a line under the install tabs, to try both. It sits
+     on the screen's centre line, so the bell hangs below the row again
+     (bell.ts breaks the thread around the links). */
+  .hero .nav-links > :not(.nav-dash):not([href="/contact"]) {
     display: none;
   }
 
-  .prf-cta .prf-contact {
+  .prf-cta .prf-contact,
+  .hero-contact {
     display: inline-flex;
+  }
+
+  .hero-contact {
+    font-size: 13px;
   }
 
   /* 40px hit areas, invisible: the install tabs' inset technique. */

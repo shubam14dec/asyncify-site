@@ -449,8 +449,14 @@ export function createBellScene(opts: BellSceneOptions): BellScene {
       const l = nav.offsetLeft + links.offsetLeft;
       const t = nav.offsetTop + links.offsetTop;
       const b = t + links.offsetHeight;
-      if (W / 2 > l && W / 2 < l + links.offsetWidth) {
-        pivotY = Math.max(pivotY, b);
+      /* ± 28: the crown is a loop up to 34px across, not a line. At 390 wide
+         "Contact" starts 2px right of centre, which passed the bare centre
+         test and left the loop drawn over its "C". */
+      if (W / 2 + 28 > l && W / 2 - 28 < l + links.offsetWidth) {
+        /* + 8: at b the crown's loop stood on the row's baseline, touching
+           the "C" of Contact (his phone test, 2026-11-30: the bell touched
+           the nav). The thread shows again for 4px above the crown. */
+        pivotY = Math.max(pivotY, b + 8);
         gap = [t - 4, b + 4];
       }
     }
@@ -1001,6 +1007,14 @@ export function createBellScene(opts: BellSceneOptions): BellScene {
       { y: 0, opacity: 1, duration: 0.5, ease: "power2.out" },
       0.86,
     );
+    /* The phone's contact line under the tabs arrives last, one beat after
+       the unit it sits under (display: none on a laptop, where this is a
+       no-op). Opacity only: it is a .btn-text, whose own CSS transition and
+       :active press live on transform. */
+    const heroContact = copy.querySelector<HTMLElement>(".hero-contact");
+    if (heroContact) {
+      tl.fromTo(heroContact, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "power2.out" }, 0.94);
+    }
     tl.to(chipsLayer, { opacity: 1, duration: 0.5, ease: "power2.out" }, 0.8);
     tl.to(hintWrap, { opacity: 1, duration: 0.6, ease: "power2.out" }, 1.0);
 
