@@ -216,7 +216,8 @@ The JS budget was < 150 KB while the scenes had one camera each; the owner
 raised it to < 160 KB (160,000 bytes) on 2026-11-30, when the phone cut gave
 every scene a second camera table and the Turn-to-Agents wire a phone path,
 and the homepage reached 148,005 bytes. It is measured as the homepage's
-load: the `main`, `index` and `ScrollTrigger` chunks, gzipped, added up. The
+load: the `main`, shared (`smooth`, named `index` before the smooth scroll
+module joined it) and `ScrollTrigger` chunks, gzipped, added up. The
 raise is headroom for finishing the phone cut, not a new appetite: checks
 that only compare one constant with another stay behind
 `import.meta.env.DEV` so they never ship.
