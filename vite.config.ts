@@ -65,7 +65,7 @@ export default defineConfig(async () => {
         },
       },
       target: "es2022",
-      // Report anything over the perf budget in DESIGN.md §6 (150 KB gzip JS).
+      // Report anything over the perf budget in DESIGN.md §6 (160 KB gzip JS).
       chunkSizeWarningLimit: 500,
       cssCodeSplit: false,
       // Never base64-inline a font: it defeats HTTP caching and bloats the CSS

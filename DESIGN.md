@@ -200,7 +200,7 @@ scene, not with `if (reduced)` scattered inside tweens.
 
 | Metric | Budget |
 | --- | --- |
-| JS, gzipped | **< 150 KB** |
+| JS, gzipped | **< 160 KB** |
 | CSS, gzipped | < 14 KB |
 | Frame rate during the hero ring | 60fps on a mid-tier laptop |
 | Console errors / warnings | 0 |
@@ -211,6 +211,15 @@ on 2026-09-17 when the third page (the build story) landed at 12.28 KB — the
 stylesheet is shared, so the budget scales with the page count, not with any
 one page's appetite. The discipline stands: a new page buys its rules by
 sharing voices (see the `st-` section's grouping), never by adding a color.
+
+The JS budget was < 150 KB while the scenes had one camera each; the owner
+raised it to < 160 KB (160,000 bytes) on 2026-11-30, when the phone cut gave
+every scene a second camera table and the Turn-to-Agents wire a phone path,
+and the homepage reached 148,005 bytes. It is measured as the homepage's
+load: the `main`, `index` and `ScrollTrigger` chunks, gzipped, added up. The
+raise is headroom for finishing the phone cut, not a new appetite: checks
+that only compare one constant with another stay behind
+`import.meta.env.DEV` so they never ship.
 
 Fonts are self-hosted woff2, `font-display: swap`, latin subset only. Only the weights listed
 in BRAND §3 are imported. GSAP plugins are imported individually (`gsap/DrawSVGPlugin`), never
