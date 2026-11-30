@@ -26,6 +26,11 @@ import "./styles.css";
    coordinate space so no matrix has to align it (DESIGN.md §6). */
 import { gsap } from "gsap";
 
+/* The site's one smooth scroll: imported for its effect. On a laptop the page
+   glides under Lenis like every other page (smooth.ts); the message box keeps
+   its own wheel (data-lenis-prevent in contact.html). */
+import "./smooth";
+
 /* ── boot ──────────────────────────────────────────────────────────────── */
 
 function q<T extends Element>(sel: string): T {

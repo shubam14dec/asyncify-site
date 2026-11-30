@@ -104,6 +104,7 @@
 
 import { gsap } from "gsap";
 import { PHONE_MOTION, domLedger } from "./phone";
+import { type Glide, SCENE_SCRUB, glide, lenis } from "./smooth";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -128,8 +129,9 @@ const TL_END = 166;
 
 /** Scrub catch-up, in seconds. Matched to scenes 2, 3 and 4 on purpose: three
  *  pinned scenes in a row that caught up at different rates would read as the
- *  page changing weight. */
-const SCRUB = 0.55;
+ *  page changing weight. One value for all five (smooth.ts): 0.55, or a
+ *  closer follow while the page glides under Lenis. */
+const SCRUB = SCENE_SCRUB;
 
 /* ── The eight stations, in timeline units ─────────────────────────────────
    Widths are the argument, not a grid. The diff is short (one line changes,
@@ -5372,7 +5374,7 @@ export function createEditScene(): EditScene {
   let doorArmed = false;
   let tearing = false;
   let fallEl: SVGSVGElement | null = null;
-  let gliding: gsap.core.Tween | null = null;
+  let gliding: gsap.core.Tween | Glide | null = null;
 
   /** The glide is killed by the reader's own scroll and by nothing else — in
    *  particular NOT by the disarm, because the glide's whole job is to move
@@ -5666,6 +5668,21 @@ export function createEditScene(): EditScene {
     if (phoneCut && proofPin?.hidden) proofPin = doc.querySelector<HTMLElement>("#scene-proof");
     if (proofPin) {
       const target = window.scrollY + proofPin.getBoundingClientRect().top;
+      /* On a laptop the page glides under Lenis, and so does this (smooth.ts):
+         the ticket's numbers again, through Lenis instead of behind it. A
+         reader's notch mid-glide is Lenis's own takeover; the listeners in
+         wireDoor still kill a glide that has not left yet. */
+      if (lenis) {
+        gliding = glide(target, {
+          duration: GLIDE_DUR,
+          ease: "power2.inOut",
+          delay: TEAR_RUN,
+          onComplete: () => {
+            gliding = null;
+          },
+        });
+        return;
+      }
       gliding = gsap.to(window, {
         /* autoKill OFF, for the reason the ticket documents: a pinned scrub
            nudges scrollTop every tick and autoKill reads that as the reader
@@ -6110,6 +6127,13 @@ export function createEditScene(): EditScene {
     door.addEventListener("click", () => {
       const proofPin = doc.querySelector<HTMLElement>("#prf-pin");
       if (!proofPin) return;
+      /* A narrow laptop window shows the still too, and there the page glides
+         under Lenis: the browser's own smooth scroll would be overwritten by
+         it mid-way, so the door glides through Lenis on the tear's numbers. */
+      if (lenis && !reduced) {
+        glide(proofPin, { duration: GLIDE_DUR, ease: "power2.inOut" });
+        return;
+      }
       proofPin.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
     });
     landing.appendChild(door);

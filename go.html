@@ -107,12 +107,14 @@
                Every <pre> below is pasted from the content source by script and
                must stay character-for-character — tabs included. Each one
                scrolls inside itself (tabindex so a keyboard can scroll it too);
-               the page never scrolls sideways. -->
+               the page never scrolls sideways. data-lenis-prevent-horizontal
+               keeps a sideways swipe on the box itself: the page's smooth
+               scroll (src/smooth.ts) takes only the vertical wheel. -->
 
           <section class="gl-sec" aria-labelledby="gl-h1">
             <p class="st-beat-kicker">01</p>
             <h2 class="st-era-title" id="gl-h1">The mapping</h2>
-            <div class="gl-tw" tabindex="0" role="region" aria-label="The mapping, production to Go">
+            <div class="gl-tw" tabindex="0" data-lenis-prevent-horizontal role="region" aria-label="The mapping, production to Go">
               <table class="gl-table">
                 <thead>
                   <tr>
@@ -184,7 +186,7 @@
               numbers in one process.
             </p>
             <figure class="gl-fig">
-              <pre class="gl-diagram" tabindex="0">                        ┌─ goroutine #1 ──► Resend
+              <pre class="gl-diagram" tabindex="0" data-lenis-prevent-horizontal>                        ┌─ goroutine #1 ──► Resend
   deliver-email-p1 ─────┼─ goroutine #2 ──► Resend
   (channel)             ├─ ...
                         └─ goroutine #32 ─► Resend
@@ -194,7 +196,7 @@
                      (fan-in over a results channel)</pre>
               <figcaption class="st-beat-kicker gl-cap">fan-out / fan-in</figcaption>
             </figure>
-            <pre class="gl-code" tabindex="0">func startPool(ctx context.Context, n int, jobs &lt;-chan Job, wg *sync.WaitGroup) {
+            <pre class="gl-code" tabindex="0" data-lenis-prevent-horizontal>func startPool(ctx context.Context, n int, jobs &lt;-chan Job, wg *sync.WaitGroup) {
 	for i := 0; i &lt; n; i++ {
 		wg.Add(1)
 		go func() {
@@ -239,7 +241,7 @@
               many jobs are waiting?" before every page and sleeps above 50,000. In Go, the entire
               mechanism is one line:
             </p>
-            <pre class="gl-code" tabindex="0">jobs := make(chan Job, 50_000) // the watermark IS the buffer size</pre>
+            <pre class="gl-code" tabindex="0" data-lenis-prevent-horizontal>jobs := make(chan Job, 50_000) // the watermark IS the buffer size</pre>
             <p class="gl-p">
               When the buffer is full, <code>jobs &lt;- job</code> BLOCKS. The streamer pauses not
               because it checked a counter, but because the language refused the send until a
@@ -252,7 +254,7 @@
               backpressure one message at a time instead of hoarding a queue.
             </p>
             <figure class="gl-fig">
-              <pre class="gl-diagram" tabindex="0">STREAMER                    make(chan Job, 50_000)              WORKER POOL
+              <pre class="gl-diagram" tabindex="0" data-lenis-prevent-horizontal>STREAMER                    make(chan Job, 50_000)              WORKER POOL
 reads 100 subscribers       ┌────────────────────────┐
 from Postgres (keyset) ───► │ [job][job][job] ... 50k│ ◄─── each goroutine:
       │                     └────────────────────────┘        job := &lt;-jobs
@@ -261,7 +263,7 @@ from Postgres (keyset) ───► │ [job][job][job] ... 50k│ ◄─── 
          resumes the instant a worker receives</pre>
               <figcaption class="st-beat-kicker gl-cap">the float valve</figcaption>
             </figure>
-            <pre class="gl-code" tabindex="0">func streamBroadcast(ctx context.Context, tenantID string, jobs chan&lt;- Job) error {
+            <pre class="gl-code" tabindex="0" data-lenis-prevent-horizontal>func streamBroadcast(ctx context.Context, tenantID string, jobs chan&lt;- Job) error {
 	cursor := ""
 	for {
 		subs, next, err := pageSubscribers(ctx, tenantID, cursor, 100) // keyset: WHERE id &gt; cursor LIMIT 100
@@ -302,7 +304,7 @@ from Postgres (keyset) ───► │ [job][job][job] ... 50k│ ◄─── 
               <li>The breaker's half-open probe: timer-gated single retry.</li>
             </ol>
             <figure class="gl-fig">
-              <pre class="gl-diagram" tabindex="0">                    ┌──────────────────────────────┐
+              <pre class="gl-diagram" tabindex="0" data-lenis-prevent-horizontal>                    ┌──────────────────────────────┐
   incoming deals ──►│                              │
   (channel)         │   one goroutine per OPEN     │──► on timer: render
   windowTimer.C ───►│   digest window, select-ing  │    {{digest_items}},
@@ -311,7 +313,7 @@ from Postgres (keyset) ───► │ [job][job][job] ... 50k│ ◄─── 
                     └──────────────────────────────┘</pre>
               <figcaption class="st-beat-kicker gl-cap">the digest window as three doors</figcaption>
             </figure>
-            <pre class="gl-code" tabindex="0">func digestWindow(ctx context.Context, incoming &lt;-chan Item, window time.Duration) {
+            <pre class="gl-code" tabindex="0" data-lenis-prevent-horizontal>func digestWindow(ctx context.Context, incoming &lt;-chan Item, window time.Duration) {
 	timer := time.NewTimer(window) // the caller starts this goroutine on the
 	// window's FIRST item — same anchor rule as production
 	defer timer.Stop()
@@ -351,7 +353,7 @@ from Postgres (keyset) ───► │ [job][job][job] ... 50k│ ◄─── 
               WaitGroup in Asyncify-in-Go — the graceful drain. On deploy, production today stops
               intake and gives in-flight sends a grace period. In Go:
             </p>
-            <pre class="gl-code" tabindex="0">// Two separate signals, or the grace period is a lie: closing the jobs
+            <pre class="gl-code" tabindex="0" data-lenis-prevent-horizontal>// Two separate signals, or the grace period is a lie: closing the jobs
 // channel stops INTAKE (workers drain what's buffered, then exit via the
 // `ok` check in their loop); hardCancel aborts in-flight sends — and it
 // fires only if the ceiling is hit.
@@ -372,7 +374,7 @@ case &lt;-time.After(30 * time.Second):
               the same failure counter. Go's proverb is "share memory by communicating" — and where
               you deliberately don't, you lock:
             </p>
-            <pre class="gl-code" tabindex="0">type Breaker struct {
+            <pre class="gl-code" tabindex="0" data-lenis-prevent-horizontal>type Breaker struct {
 	mu        sync.Mutex
 	failures  int       // CONSECUTIVE transient failures — OnSuccess zeroes it
 	openUntil time.Time // zero = closed
@@ -448,7 +450,7 @@ func (b *Breaker) OnFailure() {
                 instead of each checking a flag.
               </li>
             </ol>
-            <pre class="gl-code" tabindex="0">func deliver(ctx context.Context, job Job) {
+            <pre class="gl-code" tabindex="0" data-lenis-prevent-horizontal>func deliver(ctx context.Context, job Job) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	if err := providerSend(ctx, job.Message); err != nil {
@@ -456,7 +458,7 @@ func (b *Breaker) OnFailure() {
 	}
 }</pre>
             <figure class="gl-fig">
-              <pre class="gl-diagram" tabindex="0">     hardCancel() at main
+              <pre class="gl-diagram" tabindex="0" data-lenis-prevent-horizontal>     hardCancel() at main
                │
       ┌────────┼──────────┐
       │        │          │
@@ -480,7 +482,7 @@ func (b *Breaker) OnFailure() {
             <p class="st-beat-kicker">07</p>
             <h2 class="st-era-title" id="gl-h7">The worker pool pattern: the whole machine</h2>
             <p class="st-era-sum">The capstone: the full event journey, Go edition.</p>
-            <pre class="gl-diagram" tabindex="0"> ACME'S BACKEND
+            <pre class="gl-diagram" tabindex="0" data-lenis-prevent-horizontal> ACME'S BACKEND
       │ POST /v1/events/trigger
       ▼
  API (net/http handler goroutine per request)

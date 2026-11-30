@@ -61,6 +61,7 @@
 
 import { gsap } from "gsap";
 import { type CamKey, PHONE_MOTION, domLedger } from "./phone";
+import { type Glide, SCENE_SCRUB, glide, lenis } from "./smooth";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -88,8 +89,10 @@ import { type CamKey, PHONE_MOTION, domLedger } from "./phone";
 const PIN_HEIGHTS = 3.0; // SETTLED (user call, 2026-08-04): rode 2.0/2.6/2.7/2.8/3.0 -- 3.0 is the keeper
 const TL_END = 80;
 
-/** Scrub catch-up, in seconds. Matched to scenes 2 and 3 on purpose. */
-const SCRUB = 0.55;
+/** Scrub catch-up, in seconds. Matched to scenes 2 and 3 on purpose — one
+ *  value for all five (smooth.ts): 0.55, or a closer follow while the page
+ *  glides under Lenis. */
+const SCRUB = SCENE_SCRUB;
 
 /* Beat boundaries, in timeline units. The split is 14 / 24 / 22 / 20, and the
    shape of it is the argument: the pickup is short because the reader already
@@ -3423,7 +3426,7 @@ export function createAgentsScene(): AgentsScene {
       gsap.to(tktFibers, { drawSVG: "0% 100%", duration: 1.45, ease: roughRun });
       gsap.to(tktRemnant, { scaleX: 1, duration: 1.45, ease: roughRun });
     };
-    let gliding: gsap.core.Tween | null = null;
+    let gliding: gsap.core.Tween | Glide | null = null;
     const killGlide = (): void => {
       if (gliding) {
         gliding.kill();
@@ -3619,6 +3622,21 @@ export function createAgentsScene(): AgentsScene {
       if (phoneCut && nextPin?.hidden) nextPin = doc.querySelector<HTMLElement>("#scene-edit");
       if (nextPin) {
         const target = window.scrollY + nextPin.getBoundingClientRect().top;
+        /* On a laptop the page glides under Lenis, and the glide goes through
+           it (smooth.ts): same target, 1.3s, curve and release delay. A
+           reader's notch mid-glide is Lenis's own takeover; the listeners
+           above still kill a glide that has not left yet. */
+        if (lenis) {
+          gliding = glide(target, {
+            duration: 1.3,
+            ease: "power2.inOut",
+            delay: 2.21,
+            onComplete: () => {
+              gliding = null;
+            },
+          });
+          return;
+        }
         gliding = gsap.to(window, {
           /* autoKill OFF: the pinned scenes' scrub nudges scrollTop every
              tick, which autoKill reads as "the user scrolled" and kills the

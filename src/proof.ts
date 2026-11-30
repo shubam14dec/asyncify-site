@@ -76,6 +76,7 @@
 import { gsap } from "gsap";
 import { Draggable } from "gsap/Draggable";
 import { PHONE_MOTION, domLedger } from "./phone";
+import { SCENE_SCRUB } from "./smooth";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -120,8 +121,9 @@ const PIN_HEIGHTS = 1.5; // rescaled with TL_END 100 -> 62 to keep ~0.022vh/unit
 
 /** Scrub catch-up, in seconds. Matched to scenes 2–4 on purpose: four scenes
  *  read in one continuous scroll, and a fifth that lagged differently would
- *  read as the page changing hands. */
-const SCRUB = 0.55;
+ *  read as the page changing hands. One value for all five (smooth.ts): 0.55,
+ *  or a closer follow while the page glides under Lenis. */
+const SCRUB = SCENE_SCRUB;
 
 /** The timeline's length in units. Everything below is a position on it. */
 const TL_END = 67; // press ends ~58.4; the tail is real scroll now -- with scrub smoothing, a 3.6-unit tail released the pin mid-press (user catch)

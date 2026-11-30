@@ -128,6 +128,18 @@ button {
   border: 0;
 }
 
+/* ── smooth scroll ──────────────────────────────────────────────────────────
+   The one rule of Lenis's stylesheet this site needs (smooth.ts). A box that
+   keeps its own wheel — the message field, the Go page's sideways listings —
+   must not hand its leftover scroll to the page natively when it runs out:
+   that would be a raw unsmoothed jump of the page, or on a trackpad a
+   sideways swipe read as "go back". `.lenis` only exists on a laptop. The
+   rest of lenis.css is for features this site does not use. */
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-horizontal] {
+  overscroll-behavior: contain;
+}
+
 /* ── scrollbar ──────────────────────────────────────────────────────────── */
 
 html {

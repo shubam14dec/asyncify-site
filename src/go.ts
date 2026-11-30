@@ -32,8 +32,13 @@ import "./styles.css";
    (DESIGN.md §6). */
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { syncScrollTrigger } from "./smooth";
 
 gsap.registerPlugin(ScrollTrigger);
+
+/* The site's one smooth scroll (smooth.ts): on a laptop the page glides, and
+   the rise triggers read the position it writes. A no-op everywhere else. */
+syncScrollTrigger(ScrollTrigger.update);
 
 /* The eight sections. The hero and the finale are not here: the hero belongs
    to the load, and the finale is short enough to be on screen with the last

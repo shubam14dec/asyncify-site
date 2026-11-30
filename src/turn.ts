@@ -55,6 +55,7 @@
 import { gsap } from "gsap";
 
 import { type CamKey, type CamView, PHONE_MOTION, domLedger } from "./phone";
+import { SCENE_SCRUB } from "./smooth";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -86,8 +87,10 @@ const TL_END = 72;
 
 /** Scrub catch-up, in seconds. Matched to scene 2 on purpose — the two
  *  sections are read in one continuous scroll and a change of scrub feel
- *  between them reads as the page stuttering, not as a new scene. */
-const SCRUB = 0.55;
+ *  between them reads as the page stuttering, not as a new scene. One value
+ *  for all five (smooth.ts): 0.55, or a closer follow while the page glides
+ *  under Lenis. */
+const SCRUB = SCENE_SCRUB;
 
 /* Beat boundaries, in timeline units. The split is 22 / 24 / 26 and it is not
    even by accident: beat 1 is RECAP plus one new object, and a machine the

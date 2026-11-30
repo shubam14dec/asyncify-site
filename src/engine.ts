@@ -80,6 +80,7 @@
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { type CamKey, type CamView, PHONE_MOTION, domLedger } from "./phone";
+import { SCENE_SCRUB } from "./smooth";
 
 /* ══════════════════════════════════════════════════════════════════════════
    TUNING CONSTANTS  —  change these, not the code below
@@ -105,8 +106,11 @@ const PIN_HEIGHTS = 4; // user call (2026-08-31): the scrub read too fast — ro
 /** Scrub catch-up, in seconds. 0.55 is enough to smooth a notched mouse wheel
  *  into continuous motion without the schematic feeling like it is on elastic.
  *  `true` (no smoothing) makes every wheel notch a visible step; above ~1.0 the
- *  diagram keeps moving after the reader has stopped, which reads as lag. */
-const SCRUB = 0.55;
+ *  diagram keeps moving after the reader has stopped, which reads as lag.
+ *  That 0.55 now lives in smooth.ts, beside the one case it gives way: on a
+ *  laptop the page itself glides (Lenis), so the scene follows the glide
+ *  closely instead of trailing it by half a second. */
+const SCRUB = SCENE_SCRUB;
 
 /* Phase boundaries, in timeline units. A unit is 1/TL_END of the pinned
    scroll, and — this is the part that has to stay true — a unit is a FIXED

@@ -35,6 +35,7 @@ import { createHangingHeadline } from "./headline";
 import { createInstallLine } from "./install";
 import { PHONE_MOTION, startPerfReadout } from "./phone";
 import { createProofScene } from "./proof";
+import { glide, lenis, syncScrollTrigger } from "./smooth";
 import { createTurnScene } from "./turn";
 
 /* `?perf` only; returns at once without it (phone.ts). First, so the readout
@@ -61,6 +62,10 @@ gsap.registerPlugin(
   ScrollTrigger,
   SplitText,
 );
+
+/* On a laptop the page glides under Lenis (smooth.ts); every trigger reads
+   the position it writes, on the same tick. A no-op everywhere else. */
+syncScrollTrigger(ScrollTrigger.update);
 
 /* True while the nav's Install glide is scrolling the page. The deferred
    scene builds are multi-second synchronous tasks, and BOTH of their
@@ -157,6 +162,25 @@ if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
     (e) => {
       e.preventDefault();
       glideActive = true;
+      /* Under Lenis (a laptop) the glide goes through it — a GSAP scrollTo
+         writing behind its back is overwritten on the next frame. Same
+         landing, same 0.8s and curve; a wheel notch is the reader taking
+         over, the onInterrupt below, exactly as autoKill was. */
+      if (lenis) {
+        glide(document.querySelector<HTMLElement>("#headline") ?? 0, {
+          offset: -24,
+          duration: 0.8,
+          ease: "power2.inOut",
+          onComplete: () => {
+            glideActive = false;
+            showCue();
+          },
+          onInterrupt: () => {
+            glideActive = false;
+          },
+        });
+        return;
+      }
       gsap.to(window, {
         scrollTo: { y: "#headline", offsetY: 24, autoKill: true },
         duration: 0.8,
@@ -185,7 +209,11 @@ if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
     const settleAnchor = (): void => {
       const target = document.querySelector("#headline");
       if (!target) return;
-      window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 24 });
+      const top = target.getBoundingClientRect().top + window.scrollY - 24;
+      /* Through Lenis when it is on, so its idea of the position is the
+         one the page is actually at. */
+      if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+      else window.scrollTo({ top });
     };
     requestAnimationFrame(() => {
       settleAnchor();

@@ -164,6 +164,9 @@
 
             <div class="ct-row ct-row-payload">
               <label class="ct-label" for="ct-message">message</label>
+              <!-- data-lenis-prevent: a wheel over a long message scrolls the
+                   message, not the page (the page's smooth scroll is
+                   src/smooth.ts). -->
               <textarea
                 class="ct-input ct-textarea"
                 id="ct-message"
@@ -172,6 +175,7 @@
                 rows="5"
                 maxlength="2000"
                 placeholder="what's on your mind"
+                data-lenis-prevent
               ></textarea>
               <svg class="ct-ok" viewBox="0 0 10 8" aria-hidden="true" focusable="false">
                 <path d="M 1 4.2 L 3.8 7 L 9 1.4" />
