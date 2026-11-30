@@ -57,6 +57,9 @@ export interface DomLedger {
   /** Appends a node only a phone build has (a tap target the drawing is too
    *  small to be on its own) and takes it out again on restore. */
   node(parent: ParentNode, child: ChildNode): void;
+  /** Rewrites a node's words (a phone says "tap" where a laptop says
+   *  "click") and puts the authored words back on restore. */
+  text(el: Node, value: string): void;
   restore(): void;
 }
 
@@ -66,6 +69,11 @@ export function domLedger(): DomLedger {
     node(parent, child) {
       parent.append(child);
       undo.push(() => child.remove());
+    },
+    text(el, value) {
+      const prev = el.textContent;
+      el.textContent = value;
+      undo.push(() => (el.textContent = prev));
     },
     attr(el, name, value) {
       const prev = el.getAttribute(name);

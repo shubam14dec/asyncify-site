@@ -436,13 +436,22 @@ const CAM_PHONE: readonly PhoneCamKey[] = [
      (~621). 0.87 is what holds the chip and the floor at once (12u at
      8.4px). */
   { at: 148.0, dur: 3.0, z: 0.87, fx: 9092, fy: 403, wide: true },
-  /* ADDED — down and across to the printer as soon as the chip has parked
-     (the feed starts at 150.2, so the strip's top fifth is out on arrival):
-     9481 ± 235 covers x 9246…9716, the strip (9260…9580) and the door's
-     whisper (to 9703) whole; y 510 puts the chip above the frame and the
-     mouth (323) just under the rail band (frame 104). The scene ends here: the receipt
-     and its door, the phone's terms for the laptop's landing. */
-  { at: 151.0, dur: 1.4, z: 1.0, fx: 9481, fy: 510 },
+  /* ADDED — down, across and IN to the receipt as soon as the chip has
+     parked, and the scene ends here: the receipt alone, as large as a phone
+     holds it (the owner's phone test, 2026-11-30: at z 1.0 beside its
+     whisper it sat small and left of centre over dead space). 9420 is the
+     strip's own centre, so 9420 ± 172.8 at 1.36 puts the strip (9260…9580,
+     435 of 470) in the middle with 17u of air either side; the whisper moved
+     under the strip's corner to make that room (PHONE_TEAR_*). The rail
+     fades out on the way in (PHONE_RAIL_OUT_*), so this frame owns all 482
+     of its height and is not centred on the band under the rail: y 523
+     puts the mouth's teeth (frame 14) and the whisper's descender (frame
+     468) the same 14u from the frame's top and bottom, and the chip far
+     above the frame. 1.36 and not more: at 1.4 the whisper's head touches
+     the frame's right edge (its barb at 947 against 948). 1.8 and
+     not 1.4: a third more zoom over the same line, and still landed (152.8)
+     long before the held ending. */
+  { at: 151.0, dur: 1.8, z: 1.36, fx: 9420, fy: 523 },
 ];
 /** The switch is the reader's on a phone once the camera is back on it. The
  *  laptop's window opens at TOGGLE_FROM; the phone's opens when its camera
@@ -463,6 +472,27 @@ const RAIL_PHONE: readonly { at: number; dur: number; dx: number }[] = [
   { at: 128.4, dur: 1.2, dx: -418 }, // before "gated" (129.8)
   { at: 138.2, dur: 1.2, dx: -555 }, // before "throttled 1" (139.6)
 ];
+/** The ink v6's marks on the rail keep once the old arm has retired
+ *  (station 5); named because the phone's fade-out starts from it. */
+const RAIL_RETIRED_OPACITY = 0.4;
+/** THE PHONE'S LAST SHOT IS THE RECEIPT ALONE. The receipt is the rail's
+ *  record printed on paper, so once the camera goes in on it the rail has
+ *  said everything twice: it fades out as the move starts and is gone
+ *  before the mouth rises into its band (asserted against the camera's own
+ *  ease), so no stamp is ever legible over the paper. The pile's pointer
+ *  goes with it: its job ends when the camera leaves the pile, and at the
+ *  last pose its tip would stand alone at the frame's left edge, a ">" with
+ *  no sentence behind it. It is drawn whole before it fades (asserted), so
+ *  the landing frame is exactly the laptop's. Both are scrubbed fromTo
+ *  pairs: scrolling back up brings them back.
+ *
+ *  151.0 and 0.6, from 151.1 and 0.7 once it was watched: the parked chip
+ *  rises up through the rail's band on this move, so the sooner the
+ *  lettering is gone, the less of that crossing anyone sees. */
+const PHONE_RAIL_OUT_AT = 151.0;
+const PHONE_RAIL_OUT_DUR = 0.6;
+const PHONE_PTR_OUT_AT = 151.3;
+const PHONE_PTR_OUT_DUR = 0.6;
 
 /* ══════════════════════════════════════════════════════════════════════════
    THE VERSION RAIL  —  frame furniture
@@ -1719,6 +1749,37 @@ const TEAR_HERE_SIZE = 17;
  *  — an arrowhead is only an arrowhead if it agrees with its line. */
 const TEAR_HEAD_LEN = 13;
 const TEAR_HEAD_DEG = 28;
+/** The head for a whisper's curve: two barbs at ±TEAR_HEAD_DEG about the
+ *  tangent the curve ACTUALLY ends on, TEAR_HEAD_LEN long, standing on the
+ *  tip. One generator for both cuts, so the phone's curve cannot carry a
+ *  head drawn for the laptop's. */
+function tearHeadFor(d: string): string {
+  const c = (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  if (c.length !== 8) {
+    throw new Error("[edit] the whisper's arrow is not one cubic");
+  }
+  const tipX = c[6]!;
+  const tipY = c[7]!;
+  const back = Math.atan2(c[5]! - tipY, c[4]! - tipX);
+  const rad = (TEAR_HEAD_DEG * Math.PI) / 180;
+  const barb = (a: number): string =>
+    `${(tipX + TEAR_HEAD_LEN * Math.cos(a)).toFixed(2)} ${(tipY + TEAR_HEAD_LEN * Math.sin(a)).toFixed(2)}`;
+  return `M ${barb(back - rad)} L ${tipX} ${tipY} L ${barb(back + rad)}`;
+}
+
+/* ── the door on a phone ───────────────────────────────────────────────────
+   The phone's last frame holds the strip nearly edge to edge (CAM_PHONE's
+   last key), so there is no "beside" left for the whisper to stand in: it
+   moves under the strip's bottom-right corner and hooks up into the same
+   corner punch the laptop's points at. And a phone has no click, so it says
+   tap. Written through the phone build's ledger, so the laptop's words,
+   anchor and curve come back the moment the viewport does. The curve was
+   chosen from rendered candidates at 390 and 360 wide, not drafted blind
+   (the laptop's own lesson). */
+const PHONE_TEAR_HERE = "Tap here";
+const PHONE_TEAR_HERE_X = 858;
+const PHONE_TEAR_HERE_Y = 626;
+const PHONE_TEAR_ARROW = "M 918 619 C 934 624 941 612 940 599";
 
 /** THE TEAR, at scene 4's ticket's own bar (user call: the ticket's tear is
  *  the real one — one tearing feel on this page, not two). 1.45s, the
@@ -2325,6 +2386,9 @@ export function createEditScene(): EditScene {
         throw new Error(`[edit] the phone camera has no key on the laptop's ${d.at}`);
       }
     }
+    /* Every pose, the last one included: the rail is faded out there
+       (PHONE_RAIL_OUT_AT), so there is no lettering left to run under, but
+       the chip still clears it the honest way, wholly above the frame. */
     for (const p of [CAM_PHONE_START, ...CAM_PHONE]) {
       const top = PHONE_CAM_CY + p.z * (CHIP_LANE_Y - CHIP_H / 2 - p.fy);
       const bottom = PHONE_CAM_CY + p.z * (CHIP_LANE_Y + CHIP_H / 2 - p.fy);
@@ -2406,18 +2470,73 @@ export function createEditScene(): EditScene {
         }
       }
     }
-    /* And the ending holds the strip and its door whole, under the rail. */
+    /* And the ending holds the strip and its door whole, the strip in the
+       middle. The rail has faded out by then (PHONE_RAIL_OUT_AT), so the
+       frame's whole height is the receipt's, not only the band under it. */
     {
       const p = phonePoseAt(HOLD_FROM);
       const fx = (x: number): number => PHONE_CAM_CX + p.z * (x + PHONE_LAND_DX - p.fx);
       const fy = (y: number): number => PHONE_CAM_CY + p.z * (y + PHONE_LAND_DY - p.fy);
+      const left = fx(RCPT_X);
+      const right = PHONE_FRAME_W - fx(RCPT_X + RCPT_W);
       if (
-        fx(RCPT_X) < 0 ||
-        fx(TEAR_HERE_X + TEAR_HERE.length * TEAR_HERE_SIZE * TEAR_HERE_ADV) > PHONE_FRAME_W ||
-        fy(MOUTH_Y - TEETH_H) < PHONE_RAIL_BAND ||
-        fy(TEAR_HERE_Y + 4) > PHONE_FRAME_H
+        left < 0 ||
+        right < 0 ||
+        Math.abs(left - right) > 1 ||
+        fx(PHONE_TEAR_HERE_X) < 0 ||
+        fx(PHONE_TEAR_HERE_X + PHONE_TEAR_HERE.length * TEAR_HERE_SIZE * TEAR_HERE_ADV) > PHONE_FRAME_W ||
+        fy(MOUTH_Y - TEETH_H) < 0 ||
+        fy(PHONE_TEAR_HERE_Y + 5) > PHONE_FRAME_H
       ) {
         throw new Error("[edit] the phone's last frame does not hold the receipt and its door");
+      }
+    }
+    if (import.meta.env.DEV) {
+      /* The phone's whisper stands under the strip, not on it, and its curve
+         stays in frame and ends at the perforation's right corner punch. */
+      const p = phonePoseAt(HOLD_FROM);
+      const c = (PHONE_TEAR_ARROW.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+      const corner = Math.hypot(c[6]! - (RCPT_X + RCPT_W), c[7]! - RCPT_PERF_Y);
+      if (PHONE_TEAR_HERE_Y - TEAR_HERE_SIZE * INK_CAP < RCPT_PERF_Y + 8 || corner > 6) {
+        throw new Error("[edit] the phone's whisper is not under the strip pointing at its corner");
+      }
+      for (let i = 0; i < 8; i += 2) {
+        const x = PHONE_CAM_CX + p.z * (c[i]! + PHONE_LAND_DX - p.fx);
+        const y = PHONE_CAM_CY + p.z * (c[i + 1]! + PHONE_LAND_DY - p.fy);
+        if (x < 0 || x > PHONE_FRAME_W || y < 0 || y > PHONE_FRAME_H) {
+          throw new Error("[edit] the phone's whisper curve leaves the last frame");
+        }
+      }
+      /* The way in: the rail starts going when the camera does, nothing is
+         stamped or slid while it goes, and it is gone before the mouth's
+         teeth rise into its band, walked on the camera's own ease. */
+      const last = CAM_PHONE[CAM_PHONE.length - 1]!;
+      const before = CAM_PHONE[CAM_PHONE.length - 2]!;
+      const outEnd = PHONE_RAIL_OUT_AT + PHONE_RAIL_OUT_DUR;
+      if (
+        PHONE_RAIL_OUT_AT < last.at ||
+        PHONE_PTR_OUT_AT < last.at ||
+        outEnd > HOLD_FROM ||
+        PHONE_PTR_OUT_AT + PHONE_PTR_OUT_DUR > HOLD_FROM ||
+        STAMPS.some((s) => s.at !== null && s.at + 1.5 > PHONE_RAIL_OUT_AT) ||
+        RAIL_PHONE.some((r) => r.at + r.dur > PHONE_RAIL_OUT_AT)
+      ) {
+        throw new Error("[edit] the phone's rail fades out while it is still being written");
+      }
+      const ease = gsap.parseEase("power2.inOut");
+      for (let s = 0; s <= 1.0001; s += 0.01) {
+        const e = ease(s);
+        const z = before.z + (last.z - before.z) * e;
+        const camY = before.fy + (last.fy - before.fy) * e;
+        const teeth = PHONE_CAM_CY + z * (MOUTH_Y - TEETH_H + PHONE_LAND_DY - camY);
+        if (teeth < PHONE_RAIL_BAND && last.at + s * last.dur < outEnd) {
+          throw new Error("[edit] the phone's receipt rises into the rail before the rail has gone");
+        }
+      }
+      /* The pile's pointer is drawn whole in the landing frame before it
+         goes: its head is whole at 150.75, the camera leaves at 151. */
+      if (PHONE_PTR_OUT_AT < LANDING_AT + L_PILE_AT + PILE.length * L_PILE_STEP + 0.95 + 0.2) {
+        throw new Error("[edit] the phone's pile pointer fades before its head is drawn");
       }
     }
   }
@@ -4188,24 +4307,7 @@ export function createEditScene(): EditScene {
        TEAR_HEAD_LEN long, standing on the tip. A chevron cannot be parked
        near its line if the line is what draws it — the assert became the
        generator. */
-    {
-      const nums = (el: SVGPathElement): number[] =>
-        ((el.getAttribute("d") ?? "").match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-      const c = nums(tearArrow);
-      if (c.length !== 8) {
-        throw new Error("[edit] the whisper's arrow is not one cubic");
-      }
-      const tipX = c[6]!;
-      const tipY = c[7]!;
-      const back = Math.atan2(c[5]! - tipY, c[4]! - tipX);
-      const rad = (TEAR_HEAD_DEG * Math.PI) / 180;
-      const barb = (a: number): string =>
-        `${(tipX + TEAR_HEAD_LEN * Math.cos(a)).toFixed(2)} ${(tipY + TEAR_HEAD_LEN * Math.sin(a)).toFixed(2)}`;
-      tearHead.setAttribute(
-        "d",
-        `M ${barb(back - rad)} L ${tipX} ${tipY} L ${barb(back + rad)}`,
-      );
-    }
+    tearHead.setAttribute("d", tearHeadFor(tearArrow.getAttribute("d") ?? ""));
     /* THE PRINT SETTLES BEFORE THE WHISPER, and nothing is still being built
        when the held ending begins. The second one is what makes the ending an
        ending; the first is what stops the scene telling the reader to tear
@@ -5071,6 +5173,8 @@ export function createEditScene(): EditScene {
   let phoneCut = false;
   const railState = { dx: 0 };
   const railParts: SVGElement[] = [railLine, railOriginTick, railOriginLbl, notchV6, notchV7, stampsG];
+  /** v6's three marks, dimmed when the old arm retires at station 5. */
+  const railRetired: SVGElement[] = [railOriginTick, railOriginLbl, notchV6];
   const landParts: SVGGElement[] = [q<SVGGElement>(svg, "#edt-pile"), q<SVGGElement>(svg, "#edt-receipt")];
 
   function applyPhoneCam(): void {
@@ -6107,6 +6211,21 @@ export function createEditScene(): EditScene {
       ledger.attr(tearBtn, "style", tearBtn.getAttribute("style") ?? "");
       ledger.prop(pin, "--phone-frame-w", String(PHONE_FRAME_W));
       ledger.prop(pin, "--phone-frame-h", String(PHONE_FRAME_H));
+      /* The door's whisper, under the strip and in a phone's verb. Written
+         before any tween exists, so the arrow's draw measures the phone's
+         curve and not the laptop's. */
+      ledger.text(tearHere, PHONE_TEAR_HERE);
+      ledger.attr(tearHere, "x", String(PHONE_TEAR_HERE_X));
+      ledger.attr(tearHere, "y", String(PHONE_TEAR_HERE_Y));
+      ledger.attr(tearArrow, "d", PHONE_TEAR_ARROW);
+      ledger.attr(tearHead, "d", tearHeadFor(PHONE_TEAR_ARROW));
+      /* The rail and the pile's pointer fade out for the last shot
+         (PHONE_RAIL_OUT_AT), and a reverted fromTo leaves its start value
+         inline (measured: `opacity: 1` stayed on the stamps after a resize to
+         laptop width), so their inline styles go back with the rest. */
+      for (const el of [...railParts, pileArrow, pileArrowHead]) {
+        ledger.attr(el, "style", el.getAttribute("style") ?? "");
+      }
     }
 
     restState();
@@ -6600,9 +6719,9 @@ export function createEditScene(): EditScene {
        to be legible there too. */
     ft(bandA, { fillOpacity: 1 }, { fillOpacity: 0.35, duration: 1.2 }, S5 + 15.6);
     ft(
-      [railOriginTick, railOriginLbl, notchV6],
+      railRetired,
       { opacity: 1 },
-      { opacity: 0.4, duration: 1.2 },
+      { opacity: RAIL_RETIRED_OPACITY, duration: 1.2 },
       S5 + 15.6,
     );
 
@@ -6886,6 +7005,27 @@ export function createEditScene(): EditScene {
        arriving as the print begins, which is exactly what it is pointing at. */
     draw(pileArrow, L + L_PILE_AT + PILE.length * L_PILE_STEP + 0.35, 0.6);
     draw(pileArrowHead, L + L_PILE_AT + PILE.length * L_PILE_STEP + 0.95, 0.2);
+    /* On a phone the last shot is the receipt alone (PHONE_RAIL_OUT_AT):
+       the rail and the pile's pointer leave as the camera goes in. */
+    if (ledger) {
+      /* Each part from the opacity it is standing at: v6's three marks were
+         retired to RAIL_RETIRED_OPACITY at station 5, and a fade that began
+         at 1 would flash them back up first (and scroll back to the wrong
+         ink). */
+      ft(
+        railParts.filter((el) => !railRetired.includes(el)),
+        { opacity: 1 },
+        { opacity: 0, duration: PHONE_RAIL_OUT_DUR },
+        PHONE_RAIL_OUT_AT,
+      );
+      ft(
+        railRetired,
+        { opacity: RAIL_RETIRED_OPACITY },
+        { opacity: 0, duration: PHONE_RAIL_OUT_DUR },
+        PHONE_RAIL_OUT_AT,
+      );
+      ft([pileArrow, pileArrowHead], { opacity: 1 }, { opacity: 0, duration: PHONE_PTR_OUT_DUR }, PHONE_PTR_OUT_AT);
+    }
 
     /* AND THE PRINT. One translate on one group, under an aperture that never
        moves, revealing eleven lines in the order the journey earned them at
