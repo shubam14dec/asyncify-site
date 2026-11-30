@@ -6555,6 +6555,12 @@ html {
     display: none;
   }
 
+  /* 16, not the row's 8: with the separators gone, Contact sat against the
+     pill (his ask: "a little more gap"). */
+  .hero .nav-links {
+    gap: 16px;
+  }
+
   .prf-cta .prf-contact {
     display: inline-flex;
   }
