@@ -454,8 +454,17 @@ export function createBellScene(opts: BellSceneOptions): BellScene {
         gap = [t - 4, b + 4];
       }
     }
+    /* Phone: the bell takes its 42% unless that would leave the two chip rows
+       under 68 apart (the clump he flagged on his phone, 2026-11-30; see the
+       rows below). On a short screen the bell gives up the difference, down
+       to its floor: 162 = 46 of air under the mouth + one chip and its
+       receipt (48) + the 68. */
     const targetH = isMobile
-      ? clamp(bandBottom * 0.42, 118, 240)
+      ? clamp(
+          Math.min(bandBottom * 0.42, ((bandBottom - pivotY - 162) * BELL.H) / BELL.MOUTH_Y),
+          118,
+          240,
+        )
       : clamp(bandBottom * BELL_BAND_SHARE, BELL_MIN_PX, BELL_MAX_PX);
     bellScale = targetH / BELL.H;
     bellPxH = targetH;
@@ -499,8 +508,15 @@ export function createBellScene(opts: BellSceneOptions): BellScene {
       // leave ~1px between neighbouring receipts, so the room is split
       // evenly between edge and neighbours ((cx + 57) / 2: 4.5px at 360).
       const colHalf = Math.min(W * 0.34, 152, Math.max(cx - 65, (cx + 57) / 2));
-      const rowGap = 56;
-      const blockH = rowGap + CHIP_H + CHIP_GAP + RECEIPT_H;
+      // The rows stood 56 apart: a row's receipt text ended where the next
+      // row's chips began (measured: 0px between them), so the six boxes and
+      // their receipts read as one clump (his phone test, 2026-11-30: "give some gap
+      // between those channel boxes"). Up to 92 where the band has the room,
+      // which leaves a receipt twice the air below it that it has above (35px
+      // against 18), so it reads as its own chip's; a short screen keeps 56.
+      const fixedBlock = CHIP_H + CHIP_GAP + RECEIPT_H;
+      const rowGap = clamp(bandBottom - (mouthY + 46) - fixedBlock, 56, 92);
+      const blockH = rowGap + fixedBlock;
       const centred = mouthY + (bandBottom - mouthY - blockH) / 2;
       const topY = clamp(centred, mouthY + 46, bandBottom - blockH);
       for (let i = 0; i < CHANNELS.length; i++) {
