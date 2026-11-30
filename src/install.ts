@@ -168,7 +168,31 @@ export function createInstallLine(opts: InstallLineOptions): InstallLine {
          finale's centred flex. The button's rect is the visible truth in
          both homes. */
       const lastTab = tabs[tabs.length - 1];
-      if (lastTab) {
+      /* A PHONE HAS NO SIDE TO COME IN FROM (his ask, 2026-11-30: "I wanted
+         this SDKs arrow in the mobile view, and not the install now arrow").
+         The row runs gutter to gutter there, so the same flick stands UNDER
+         it: the label below and to the right, the stroke leaving its left
+         shoulder and rising into the underside of the MIDDLE tab. The middle
+         and not the last (his correction, same day: under "agent" it read as
+         a label for that one tab; from the row's centre it names the row).
+         72% along the tab, not its centre: the scroll cue's hairline hangs
+         from the screen's centre line directly under it. */
+      const midTab = tabs[Math.floor(tabs.length / 2)];
+      if (hr.width < 768 && midTab) {
+        const tb = midTab.getBoundingClientRect();
+        const bx = tb.left + tb.width * 0.72 - hr.left;
+        /* 10 under the row, not 3 (his next note: "don't bring the arrow so
+           close to that"): at 3 the head touched "react-native" and read as
+           a label for that tab again. It gestures at the row from below. */
+        const by = tb.bottom - hr.top + 10;
+        const S = (x: number, y: number) => `${(bx + x).toFixed(1)} ${(by + y).toFixed(1)}`;
+        /* 62 across (first drawn 34; he asked for a longer arrow): the laptop
+           flick's own reach, 64. */
+        sdkWire.setAttribute("d", `M ${S(62, 22)} C ${S(40, 29)} ${S(10, 22)} ${S(0, 0)}`);
+        setHead(sdkWire, sdkHead);
+        sdkNote.setAttribute("x", (bx + 86).toFixed(1));
+        sdkNote.setAttribute("y", (by + 28).toFixed(1));
+      } else if (lastTab) {
         const tb = lastTab.getBoundingClientRect();
         const tx2 = tb.right - hr.left + 10;
         const ty2 = tb.top + tb.height / 2 - hr.top;
@@ -207,9 +231,12 @@ export function createInstallLine(opts: InstallLineOptions): InstallLine {
     tl.to(doodleNote, { opacity: 1, duration: 0.6, ease: "power1.out" }, 0.55);
     if (sdkWire && sdkHead && sdkNote) {
       gsap.set([sdkWire, sdkHead], { drawSVG: "0% 0%" });
-      tl.to(sdkWire, { drawSVG: "0% 100%", duration: 0.7, ease: "power2.inOut" }, 1.35);
-      tl.to(sdkHead, { drawSVG: "0% 100%", duration: 0.24, ease: "power2.out" }, 1.98);
-      tl.to(sdkNote, { opacity: 1, duration: 0.5, ease: "power1.out" }, 1.55);
+      /* On a phone the first voice is not shown (CSS), so the second does not
+         wait 1.35s behind an arrow nobody sees. */
+      const at = field && field.getBoundingClientRect().width < 768 ? 0.2 : 1.35;
+      tl.to(sdkWire, { drawSVG: "0% 100%", duration: 0.7, ease: "power2.inOut" }, at);
+      tl.to(sdkHead, { drawSVG: "0% 100%", duration: 0.24, ease: "power2.out" }, at + 0.63);
+      tl.to(sdkNote, { opacity: 1, duration: 0.5, ease: "power1.out" }, at + 0.2);
     }
   }
 

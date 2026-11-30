@@ -838,6 +838,21 @@ html {
   }
 }
 
+/* A phone shows the second voice only, "SDKs", under the tabs row (his ask,
+   2026-11-30; install.ts places it). The first stays in the layout, unseen:
+   hidden with visibility so its path can still be measured. */
+@media (max-width: 767.98px) {
+  .install-doodle {
+    display: block;
+  }
+
+  .install-doodle-wire,
+  .install-doodle-head,
+  .install-doodle-note {
+    visibility: hidden;
+  }
+}
+
 .install-doodle-wire,
 .install-doodle-head,
 .install-doodle-sdkwire,
@@ -1100,9 +1115,11 @@ html {
   /* And closer to its chip: 8px under it (the slot's gap), not 14 (his next
      note: "the gap between the channels and this delivered text is too
      much"). */
+  /* Then 9 (his third note on it: "little bit more reduce"). 9 is the floor:
+     under it the digits stop being readable on a phone. */
   .receipt {
     margin-top: 0;
-    font-size: 10px;
+    font-size: 9px;
   }
 
   /* wrap, not pretty: on his phone (Safari evens the lines out under
